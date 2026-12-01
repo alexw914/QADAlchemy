@@ -40,6 +40,7 @@ QAD_DEFAULTS = {
     "kd_cls": 1.0,
     "kd_feat": 1.0,
     "kd_dfl": 1.0,
+    "kd_task": 1.0,
     "kd_gamma": 1.0,
     "kd_temperature": 1.0,
     "align_score": 0.25,

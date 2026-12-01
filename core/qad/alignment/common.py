@@ -1,10 +1,29 @@
-"""Detection FP32-vs-INT8 alignment metrics and per-class logit affine calibration helpers."""
+"""Shared FP32-vs-INT8 alignment metrics, greedy matching, and per-class logit affine calibration."""
 
 import math
 
 
-def match_detections(teacher, student, iou_threshold):
-    """Greedily pair teacher and student boxes. Returns (teacher_score, student_score, iou, cls) tuples."""
+def greedy_match(t_scores, s_scores, t_cls, s_cls, iou_matrix, iou_threshold):
+    """Greedily pair teacher and student predictions given a precomputed (Nt, Ns) IoU matrix."""
+    import numpy as np
+
+    used = np.zeros(len(s_scores), dtype=bool)
+    records = []
+    for i in np.argsort(-t_scores):
+        if len(s_scores):
+            candidates = np.where(~used & (iou_matrix[i] >= iou_threshold), iou_matrix[i], -1.0)
+            j = int(candidates.argmax())
+            if candidates[j] >= iou_threshold:
+                used[j] = True
+                records.append((t_scores[i], s_scores[j], float(candidates[j]), int(t_cls[i])))
+                continue
+        records.append((t_scores[i], 0.0, 0.0, int(t_cls[i])))
+    records.extend((0.0, s_scores[j], 0.0, int(s_cls[j])) for j in np.flatnonzero(~used))
+    return records
+
+
+def match_box_detections(teacher, student, iou_threshold):
+    """Match horizontal-box detections shaped (N, >=6) with [x1, y1, x2, y2, conf, cls, ...]."""
     import numpy as np
     from ultralytics.utils.metrics import box_iou
 
@@ -15,20 +34,10 @@ def match_detections(teacher, student, iou_threshold):
     if len(teacher) and len(student):
         iou = box_iou(teacher[:, :4], student[:, :4])
         iou[teacher[:, 5:6] != student[:, 5].unsqueeze(0)] = 0
-        iou = iou.cpu().numpy()
-    used = np.zeros(len(student), dtype=bool)
-    records = []
-    for i in np.argsort(-t_scores):
-        if len(student):
-            candidates = np.where(~used & (iou[i] >= iou_threshold), iou[i], -1.0)
-            j = int(candidates.argmax())
-            if candidates[j] >= iou_threshold:
-                used[j] = True
-                records.append((t_scores[i], s_scores[j], float(candidates[j]), int(t_cls[i])))
-                continue
-        records.append((t_scores[i], 0.0, 0.0, int(t_cls[i])))
-    records.extend((0.0, s_scores[j], 0.0, int(s_cls[j])) for j in np.flatnonzero(~used))
-    return records
+        iou_matrix = iou.cpu().numpy()
+    else:
+        iou_matrix = np.zeros((len(teacher), len(student)), dtype=np.float32)
+    return greedy_match(t_scores, s_scores, t_cls, s_cls, iou_matrix, iou_threshold)
 
 
 def wasserstein_1d(u, v):

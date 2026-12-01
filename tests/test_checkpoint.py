@@ -150,3 +150,17 @@ class CheckpointTest(unittest.TestCase):
         with patch.dict(EXPORTERS, {("classify", "onnx"): (Mock(), Mock(), qad_handler)}):
             export_model(self.weights, task="classify")
         qad_handler.assert_called_once()
+
+    def test_yolo_export_layouts_and_restrictions(self):
+        for task in ("obb", "segment", "pose"):
+            with self.subTest(task=task):
+                self.load.return_value = qad_payload(task)
+                qad_handler = Mock()
+                with patch.dict(EXPORTERS, {(task, "onnx"): (Mock(), Mock(), qad_handler)}):
+                    export_model(self.weights, layout="raw")
+                    self.assertEqual(qad_handler.call_args.kwargs["layout"], "raw")
+                    with self.assertRaisesRegex(ValueError, "only supported for detect"):
+                        export_model(self.weights, layout="nms")
+        self.load.return_value = qad_payload("classify")
+        with self.assertRaisesRegex(ValueError, "not supported for classify"):
+            export_model(self.weights, layout="raw")

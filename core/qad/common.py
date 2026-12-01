@@ -66,7 +66,7 @@ def dispatch_qad_main(script_path, parse_args_fn, run_training_fn):
     return run_training_fn(args, world_size, False, None)
 
 
-def run_spatial_trainer(trainer_type, args, world_size, search_only, config_path, setup_distillation=None):
+def run_yolo_trainer(trainer_type, args, world_size, search_only, config_path, setup_distillation=None):
     overrides = dict(mosaic=0.0, close_mosaic=0, mixup=0.0, copy_paste=0.0, erasing=0.0)
     if args.fraction is not None:
         overrides["fraction"] = args.fraction

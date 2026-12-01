@@ -3,8 +3,8 @@
 from ultralytics.models.yolo.obb import OBBTrainer
 from ultralytics.nn.tasks import OBBModel
 
-from .spatial_trainer import SpatialQADTrainer
+from .yolo_trainer import YOLOQADTrainer
 
 
-class OBBQADTrainer(SpatialQADTrainer, OBBTrainer):
+class OBBQADTrainer(YOLOQADTrainer, OBBTrainer):
     model_type = OBBModel

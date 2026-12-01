@@ -1,6 +1,6 @@
 # qad-toolkit
 
-基于 Ultralytics 的视觉模型训练、ModelOpt INT8 量化训练与 ONNX 导出工具集。FP32 训练和 QAT 支持 `detect`、`classify`、`obb`、`segment` 和 `pose`。蒸馏和 ONNX 导出目前支持检测与分类。
+基于 Ultralytics 的视觉模型训练、ModelOpt INT8 量化蒸馏（QAD）与 ONNX 导出工具集，支持 `detect`、`classify`、`obb`、`segment` 和 `pose` 五类任务的 FP32 训练、QAT/QAD 蒸馏微调及 ONNX 导出。
 
 ## 目录结构
 
@@ -59,7 +59,7 @@ uv run qad-export --help
   --weights runs/obb/yolov8s-obb/weights/best.pt --trust-checkpoint --batch 8
 ```
 
-QAT 从 FP32 checkpoint 识别任务，并使用对应的 Ultralytics 训练损失。将 `--task` 和 `--model` 换成表中对应的值即可训练分割或关键点模型。关键点数据集 YAML 需包含 `kpt_shape` 和适用的 `flip_idx`。
+QAT/QAD 从 FP32 checkpoint 识别任务，支持原生任务损失微调及 `--distill` 教师蒸馏（对额外分支 `angle`/`mask_coefficient`+`proto`/`kpts` 通过 `--kd-task` 控制蒸馏权重）。将 `--task` 和 `--model` 换成表中对应的值即可训练分割或关键点模型。关键点数据集 YAML 需包含 `kpt_shape` 和适用的 `flip_idx`。
 
 - **数据约定**：分类要求 `train/` 和 `val/` 使用相同的类别子目录（可选 `test/`）；检测使用 Ultralytics 数据集 YAML（若配置且存在 `test` 路径，训练结束后自动做测试集验证）。
 - **实验目录**：默认实验名为 `<数据集>-<模型>`，可用 `--project` 和 `--name` 覆盖。多卡通过 `--device 0,1` 调度，总 batch 需能被卡数整除。
@@ -67,7 +67,7 @@ QAT 从 FP32 checkpoint 识别任务，并使用对应的 Ultralytics 训练损�
 - 原生 Ultralytics FP32 权重包含序列化模型。对来源可信的文件，在 QAD 或导出命令传入 `--trust-checkpoint`。新 QAD checkpoint 默认使用安全加载，并记录任务、输入尺寸、量化策略、依赖版本和 logit affine 折叠状态。极早期缺少模型结构的检测权重仍需原运行的 `args.yaml` 和 FP32 权重。
 - QAD 和导出都从 `--weights` 自动识别任务，也可通过 `--task` 显式覆盖。旧权重缺少任务信息时，可使用原训练目录或其 `args.yaml`。
 - 导出支持 ONNX。FP32 checkpoint 默认生成 FP32 ONNX，QAD checkpoint 默认只生成 INT8 QDQ ONNX。传入 `--fp32-output <路径>` 可额外导出关闭量化器的 QAT 模型，用于调试。以 QAT 前的模型为基线时，直接导出原 FP32 checkpoint。
-- 检测可选 `raw`、`normal` 或 `nms`。可通过 `--opset`、`--batch` 和 `--dynamic` 配置导出。检测的 `raw` 和 `normal` 支持动态 batch 和空间尺寸，空间尺寸须能被模型 stride 整除。分类支持动态 batch。NMS 使用静态尺寸与 batch 1，可设置 `--max-det`、`--conf` 和 `--iou`。
+- YOLO 任务（`detect`/`obb`/`segment`/`pose`）均支持 `normal` 和 `raw` 布局，`nms` 仅支持 `detect`。`segment` 的 `normal` 导出为双输出 `output0`（检测+掩码系数）与 `output1`（原型掩码），`raw` 导出为各特征层与 `proto`；`obb` 和 `pose` 分别包含角度与关键点通道。可通过 `--opset`、`--batch` 和 `--dynamic` 配置导出，动态空间尺寸须能被模型 stride 整除。分类支持动态 batch。NMS 使用静态尺寸与 batch 1，可设置 `--max-det`、`--conf` 和 `--iou`。
 
 ## 验证
 

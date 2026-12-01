@@ -5,7 +5,7 @@ from pathlib import Path
 
 from core.export import export_model
 from core.export.onnx import ONNXOptions
-from core.utils import positive_int, probability
+from core.utils import SUPPORTED_TASKS, positive_int, probability
 from core.utils.config import parse_stage_args
 
 
@@ -16,7 +16,7 @@ def parse_args(argv=None):
 
     optional = parser.add_argument_group("optional overrides and switches")
     optional.add_argument("--imgsz", nargs="+", help="Input size H or H W (default: checkpoint size or task default)")
-    optional.add_argument("--task", choices=("detect", "classify"), help="Override task (default: infer from weights)")
+    optional.add_argument("--task", choices=SUPPORTED_TASKS, help="Override task (default: infer from weights)")
     optional.add_argument("--trust-checkpoint", action="store_true", help="Allow full deserialization of trusted weights")
     optional.add_argument(
         "--output", "--fp32-output", dest="fp32_output", type=Path,
@@ -28,7 +28,7 @@ def parse_args(argv=None):
 
     defaults = parser.add_argument_group("arguments with defaults")
     defaults.add_argument("--backend", choices=("onnx",), default="onnx", help="Export target backend")
-    defaults.add_argument("--format", choices=("raw", "normal", "nms"), default="normal", help="Detect ONNX layout")
+    defaults.add_argument("--format", choices=("raw", "normal", "nms"), default="normal", help="YOLO ONNX layout (nms: detect only)")
     defaults.add_argument("--opset", type=positive_int, default=17, help="ONNX opset (minimum 17)")
     defaults.add_argument("--batch", type=positive_int, default=1, help="Export example batch size")
     defaults.add_argument("--max-det", type=positive_int, default=32, help="NMS maximum detections")

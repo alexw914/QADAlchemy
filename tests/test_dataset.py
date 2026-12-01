@@ -18,7 +18,7 @@ class TestSplitTest(unittest.TestCase):
             (dataset / "test" / "cat").mkdir()
             self.assertTrue(has_test_split(dataset, "classify"))
 
-    def test_spatial_tasks_check_every_resolved_test_path(self):
+    def test_yolo_tasks_check_every_resolved_test_path(self):
         with tempfile.TemporaryDirectory() as directory:
             dataset = Path(directory) / "data.yaml"
             present = Path(directory) / "images"

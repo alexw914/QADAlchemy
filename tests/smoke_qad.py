@@ -27,9 +27,9 @@ def make_fixture(directory):
     from PIL import Image, ImageDraw
 
     classify = directory / "classify"
-    spatial = {task: directory / task for task in ("detect", "obb", "segment", "pose")}
+    yolo_tasks = {task: directory / task for task in ("detect", "obb", "segment", "pose")}
     for split, count in (("train", 8), ("val", 4), ("test", 4)):
-        for root in spatial.values():
+        for root in yolo_tasks.values():
             (root / "images" / split).mkdir(parents=True)
             (root / "labels" / split).mkdir(parents=True)
         for index in range(count):
@@ -41,20 +41,20 @@ def make_fixture(directory):
             x1, y1, x2, y2 = x, 16, x + 24, 43
             ImageDraw.Draw(image).rectangle((x1, y1, x2, y2), fill=("orange", "cyan")[cls])
             image.save(cls_dir / f"{index}.png")
-            for root in spatial.values():
+            for root in yolo_tasks.values():
                 image.save(root / "images" / split / f"{index}.png")
 
             cx, cy = (x1 + x2) / 128, (y1 + y2) / 128
             bw, bh = (x2 - x1) / 64, (y2 - y1) / 64
-            (spatial["detect"] / "labels" / split / f"{index}.txt").write_text(f"{cls} {cx} {cy} {bw} {bh}\n")
+            (yolo_tasks["detect"] / "labels" / split / f"{index}.txt").write_text(f"{cls} {cx} {cy} {bw} {bh}\n")
             corners = f"{x1 / 64} {y1 / 64} {x2 / 64} {y1 / 64} {x2 / 64} {y2 / 64} {x1 / 64} {y2 / 64}"
-            (spatial["obb"] / "labels" / split / f"{index}.txt").write_text(f"{cls} {corners}\n")
-            (spatial["segment"] / "labels" / split / f"{index}.txt").write_text(f"{cls} {corners}\n")
+            (yolo_tasks["obb"] / "labels" / split / f"{index}.txt").write_text(f"{cls} {corners}\n")
+            (yolo_tasks["segment"] / "labels" / split / f"{index}.txt").write_text(f"{cls} {corners}\n")
             kpts = " ".join(f"{(x1 + (k % 7) * 3) / 64} {(y1 + (k // 7) * 8) / 64} 2" for k in range(21))
-            (spatial["pose"] / "labels" / split / f"{index}.txt").write_text(f"0 {cx} {cy} {bw} {bh} {kpts}\n")
+            (yolo_tasks["pose"] / "labels" / split / f"{index}.txt").write_text(f"0 {cx} {cy} {bw} {bh} {kpts}\n")
 
     datasets = {"classify": classify}
-    for task, root in spatial.items():
+    for task, root in yolo_tasks.items():
         extra = "kpt_shape: [21, 3]\nnames: ['hand']\n" if task == "pose" else "names: ['0', '1']\n"
         data_yaml = root / "data.yaml"
         data_yaml.write_text(
@@ -65,15 +65,16 @@ def make_fixture(directory):
     return datasets
 
 
-def verify_outputs(prefix):
+def verify_outputs(prefix, layout="normal"):
     import onnx
 
-    if prefix.with_suffix(".fp32.onnx").exists():
+    suffix = "" if layout == "normal" else f".{layout}"
+    if prefix.with_suffix(f".fp32{suffix}.onnx").exists():
         raise RuntimeError(f"unexpected FP32 artifact for {prefix.name}")
-    model = onnx.load(prefix.with_suffix(".int8.onnx"))
+    model = onnx.load(prefix.with_suffix(f".int8{suffix}.onnx"))
     onnx.checker.check_model(model, full_check=True)
     if not {"QuantizeLinear", "DequantizeLinear"} <= {node.op_type for node in model.graph.node}:
-        raise RuntimeError(f"missing Q/DQ operators for {prefix.name}")
+        raise RuntimeError(f"missing Q/DQ operators for {prefix.name} ({layout})")
 
 
 def main():
@@ -101,13 +102,11 @@ def main():
             raise RuntimeError(f"missing test-split metrics for {task}")
         fp32 = directory / f"{task}-fp32-renamed.pt"
         shutil.copyfile(project / task / "fp32" / "weights" / "best.pt", fp32)
-        qad_opts = ["--strategy", args.strategy, "--calib-batches", 1]
+        qad_opts = ["--strategy", args.strategy, "--calib-batches", 1, "--distill"]
         if args.strategy == "auto":
             qad_opts.extend(["--score-batches", 1])
-        if task in {"detect", "classify"}:
-            qad_opts.append("--distill")
-            if task == "detect":
-                qad_opts.extend(["--align-batches", 1])
+        if task != "classify":
+            qad_opts.extend(["--align-batches", 1])
         run("qad.py", *common, "--data", datasets[task], "--weights", fp32, "--trust-checkpoint",
             "--project", project, "--name", "qad", *qad_opts)
         weights = project / task / "qad" / "weights" / "best.pt"
@@ -116,9 +115,12 @@ def main():
         ckpt = read_checkpoint(moved)
         if not ckpt.is_quantized or ckpt.task != task:
             raise RuntimeError(f"invalid QAD checkpoint metadata for {task}: {ckpt.task!r}")
-        if task in {"detect", "classify"}:
-            run("export.py", "--weights", moved)
-            verify_outputs(moved)
+        run("export.py", "--weights", moved)
+        verify_outputs(moved, layout="normal")
+        if task != "classify":
+            run("export.py", "--weights", moved, "--format", "raw")
+            verify_outputs(moved, layout="raw")
+            run("export.py", "--weights", fp32, "--trust-checkpoint", "--imgsz", 64)
 
 
 if __name__ == "__main__":

@@ -3,8 +3,8 @@
 from ultralytics.models.yolo.pose import PoseTrainer
 from ultralytics.nn.tasks import PoseModel
 
-from .spatial_trainer import SpatialQADTrainer
+from .yolo_trainer import YOLOQADTrainer
 
 
-class PoseQADTrainer(SpatialQADTrainer, PoseTrainer):
+class PoseQADTrainer(YOLOQADTrainer, PoseTrainer):
     model_type = PoseModel

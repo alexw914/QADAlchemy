@@ -7,11 +7,17 @@ from core.utils import TASK_IMGSZ, parse_imgsz
 
 from .task.classify import export_classify_onnx, export_classify_qad_onnx, load_classifier
 from .task.detect import export_detect_onnx, export_detect_qad_onnx, load_detector
+from .task.obb import export_obb_onnx, export_obb_qad_onnx, load_obb_model
+from .task.pose import export_pose_onnx, export_pose_qad_onnx, load_pose_model
+from .task.segment import export_segment_onnx, export_segment_qad_onnx, load_segment_model
 from .onnx import ONNXOptions, inspect_checkpoint, resolve_export_paths
 
 EXPORTERS = {
     ("detect", "onnx"): (load_detector, export_detect_onnx, export_detect_qad_onnx),
     ("classify", "onnx"): (load_classifier, export_classify_onnx, export_classify_qad_onnx),
+    ("obb", "onnx"): (load_obb_model, export_obb_onnx, export_obb_qad_onnx),
+    ("segment", "onnx"): (load_segment_model, export_segment_onnx, export_segment_qad_onnx),
+    ("pose", "onnx"): (load_pose_model, export_pose_onnx, export_pose_qad_onnx),
 }
 
 
@@ -32,8 +38,10 @@ def export_model(
     checkpoint = read_checkpoint(weights, task=task, trust_checkpoint=trust_checkpoint, task_override=True)
     task, is_quantized, payload = checkpoint.task, checkpoint.is_quantized, checkpoint.payload
     imgsz = parse_imgsz(imgsz if imgsz is not None else checkpoint.imgsz or TASK_IMGSZ[task])
-    if task != "detect" and layout != "normal":
-        raise ValueError("--format is only supported for detect checkpoints")
+    if task == "classify" and layout != "normal":
+        raise ValueError("--format is not supported for classify checkpoints")
+    if task != "detect" and layout == "nms":
+        raise ValueError(f"--format 'nms' is only supported for detect checkpoints, not {task!r}")
     handlers = EXPORTERS.get((task, backend))
     if handlers is None:
         raise ValueError(f"unsupported export backend {backend!r} for task {task!r}")
@@ -46,7 +54,7 @@ def export_model(
         layout=layout,
     )
 
-    export_options = {"layout": layout} if task == "detect" else {}
+    export_options = {"layout": layout} if task != "classify" else {}
     if is_quantized:
         export_qad(
             weights, fp32, qdq, imgsz, payload=payload, trust_checkpoint=trust_checkpoint,
@@ -64,8 +72,17 @@ __all__ = [
     "export_detect_onnx",
     "export_detect_qad_onnx",
     "export_model",
+    "export_obb_onnx",
+    "export_obb_qad_onnx",
+    "export_pose_onnx",
+    "export_pose_qad_onnx",
+    "export_segment_onnx",
+    "export_segment_qad_onnx",
     "inspect_checkpoint",
     "load_classifier",
     "load_detector",
+    "load_obb_model",
+    "load_pose_model",
+    "load_segment_model",
     "resolve_export_paths",
 ]

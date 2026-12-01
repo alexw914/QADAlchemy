@@ -42,7 +42,7 @@ def parse_args():
     optional.add_argument("--fuse-before-quantization", action=argparse.BooleanOptionalAction, default=False)
     optional.add_argument("--config", type=Path, help="JSON stage preset")
 
-    optional.add_argument("--fraction", type=probability, help="Training dataset fraction for spatial tasks")
+    optional.add_argument("--fraction", type=probability, help="Training dataset fraction for YOLO tasks")
     detect_overrides = parser.add_argument_group("optional detect overrides")
     detect_overrides.add_argument("--min-map50-95", type=float)
     detect_overrides.add_argument("--min-match-iou75", type=probability)
@@ -66,8 +66,9 @@ def parse_args():
     distill.add_argument("--task-weight", type=nonnegative_float)
     distill.add_argument("--kd-cls", type=nonnegative_float)
     distill.add_argument("--kd-feat", type=nonnegative_float)
+    distill.add_argument("--kd-task", type=nonnegative_float, help="Extra branch KD weight for obb/segment/pose")
 
-    det = parser.add_argument_group("detect arguments with defaults")
+    det = parser.add_argument_group("YOLO task arguments with defaults")
     det.add_argument("--kd-dfl", type=nonnegative_float)
     det.add_argument("--kd-gamma", type=nonnegative_float)
     det.add_argument("--align-score", type=probability)
@@ -96,9 +97,7 @@ def parse_args():
         if checkpoint.is_quantized:
             raise ValueError("--weights must contain an FP32 training checkpoint")
         args.task = checkpoint.task
-        if args.distill and args.task not in {"detect", "classify"}:
-            raise ValueError(f"--distill is not supported for {args.task}; omit it for QAT")
-        if args.task == "detect" and args.distill and args.align_min_score >= args.align_score:
+        if args.task != "classify" and args.distill and args.align_min_score >= args.align_score:
             raise ValueError(f"--align-min-score ({args.align_min_score:g}) must be < --align-score ({args.align_score:g})")
         args.data = str(validate_dataset(args.data, args.task))
         args.device, devices = parse_devices(args.device, args.batch)

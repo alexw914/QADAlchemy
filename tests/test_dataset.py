@@ -1,0 +1,35 @@
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
+
+from core.utils.validate import has_test_split
+
+
+class TestSplitTest(unittest.TestCase):
+    def test_classification_requires_a_class_directory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            dataset = Path(directory)
+            self.assertFalse(has_test_split(dataset, "classify"))
+            (dataset / "test").mkdir()
+            (dataset / "test" / "readme.txt").touch()
+            self.assertFalse(has_test_split(dataset, "classify"))
+            (dataset / "test" / "cat").mkdir()
+            self.assertTrue(has_test_split(dataset, "classify"))
+
+    def test_detection_checks_every_resolved_test_path(self):
+        with tempfile.TemporaryDirectory() as directory:
+            dataset = Path(directory) / "data.yaml"
+            present = Path(directory) / "images"
+            present.mkdir()
+            check = Mock(side_effect=[
+                {"test": None},
+                {"test": str(present)},
+                {"test": [str(present), str(present / "missing")]},
+            ])
+            with patch.dict("sys.modules", {"ultralytics.data.utils": SimpleNamespace(check_det_dataset=check)}):
+                self.assertFalse(has_test_split(dataset, "detect"))
+                self.assertTrue(has_test_split(dataset, "detect"))
+                self.assertFalse(has_test_split(dataset, "detect"))
+            check.assert_called_with(str(dataset), autodownload=False)

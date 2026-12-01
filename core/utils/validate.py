@@ -2,6 +2,7 @@
 
 import argparse
 import math
+from pathlib import Path
 
 from .default import SUPPORTED_TASKS
 
@@ -94,7 +95,7 @@ def validate_classify_dataset(data_path):
     return data
 
 
-def validate_task_dataset(data_path, task):
+def validate_dataset(data_path, task):
     """Validate dataset path for the given task and return the resolved Path."""
     if task == "detect":
         if not data_path.is_file():
@@ -112,23 +113,38 @@ def resolve_task_project(project_path, task):
 
 
 def infer_task_from_weights(weights_path):
-    """Infer task name from the weights directory hierarchy (e.g. runs/detect/...), or sibling args.yaml."""
+    """Infer a legacy checkpoint task from run metadata or the directory hierarchy."""
     resolved = weights_path.resolve()
-    for parent in resolved.parents:
-        if parent.name in SUPPORTED_TASKS:
-            return parent.name
-
     run_dir = resolved.parent.parent if resolved.parent.name == "weights" else resolved.parent
     args_yaml = run_dir / "args.yaml"
     if args_yaml.is_file():
         import yaml
 
-        task = (yaml.safe_load(args_yaml.read_text(encoding="utf-8")) or {}).get("task")
-        if task in SUPPORTED_TASKS:
+        config = yaml.safe_load(args_yaml.read_text(encoding="utf-8"))
+        task = config.get("task") if isinstance(config, dict) else None
+        if isinstance(task, str) and task:
             return task
+
+    for parent in resolved.parents:
+        if parent.name in SUPPORTED_TASKS:
+            return parent.name
 
     tasks_str = "/".join(SUPPORTED_TASKS)
     raise ValueError(
         f"cannot infer task from checkpoint path: {weights_path} "
         f"(expected a path under a {tasks_str} run directory)"
     )
+
+
+def has_test_split(data, task):
+    """Return True if the dataset provides a valid test split."""
+    if task == "detect":
+        from ultralytics.data.utils import check_det_dataset
+
+        test = check_det_dataset(str(data), autodownload=False).get("test")
+        test_paths = [test] if isinstance(test, str) else list(test) if test else []
+        return bool(test_paths) and all(Path(p).exists() for p in test_paths)
+    if task == "classify":
+        test_dir = Path(data) / "test"
+        return test_dir.is_dir() and any(p.is_dir() for p in test_dir.iterdir())
+    return False

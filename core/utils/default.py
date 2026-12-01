@@ -2,7 +2,8 @@
 
 from pathlib import Path
 
-WORKSPACE = Path(__file__).resolve().parents[2]
+_SOURCE_ROOT = Path(__file__).resolve().parents[2]
+WORKSPACE = _SOURCE_ROOT if (_SOURCE_ROOT / "config" / "models").is_dir() else Path.cwd()
 
 TASK_IMGSZ = {
     "detect": 1280,

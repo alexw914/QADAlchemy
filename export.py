@@ -4,30 +4,44 @@ import argparse
 from pathlib import Path
 
 from core.export import export_model
-from core.utils import TASK_IMGSZ, infer_task_from_weights, parse_imgsz
+from core.export.onnx import ONNXOptions
+from core.utils import positive_int, probability
+from core.utils.config import parse_stage_args
 
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--weights", required=True, type=Path, help="FP32 training or ModelOpt QAD .pt checkpoint")
-    parser.add_argument("--imgsz", nargs="+", default=None, help="Input size H or H W (default: TASK_IMGSZ)")
-    parser.add_argument("--backend", choices=("onnx",), default="onnx", help="Export target backend")
-    parser.add_argument("--format", choices=("raw", "normal", "nms"), default="normal", help="Detect ONNX layout")
-    parser.add_argument("--output", "--fp32-output", dest="fp32_output", type=Path, help="Override FP32 output path")
-    parser.add_argument("--qdq-output", type=Path, help="Override INT8 QDQ output path (QAD checkpoints only)")
-    args = parser.parse_args(argv)
+    required = parser.add_argument_group("required arguments")
+    required.add_argument("--weights", required=True, type=Path, help="FP32 training or ModelOpt QAD .pt checkpoint")
+
+    optional = parser.add_argument_group("optional overrides and switches")
+    optional.add_argument("--imgsz", nargs="+", help="Input size H or H W (default: checkpoint size or task default)")
+    optional.add_argument("--task", choices=("detect", "classify"), help="Override task (default: infer from weights)")
+    optional.add_argument("--trust-checkpoint", action="store_true", help="Allow full deserialization of trusted weights")
+    optional.add_argument(
+        "--output", "--fp32-output", dest="fp32_output", type=Path,
+        help="FP32 output path (opt in to extra FP32 export for QAD checkpoints)",
+    )
+    optional.add_argument("--qdq-output", type=Path, help="Override INT8 QDQ output path (QAD checkpoints only)")
+    optional.add_argument("--dynamic", action=argparse.BooleanOptionalAction, default=False)
+    optional.add_argument("--config", type=Path, help="JSON stage preset")
+
+    defaults = parser.add_argument_group("arguments with defaults")
+    defaults.add_argument("--backend", choices=("onnx",), default="onnx", help="Export target backend")
+    defaults.add_argument("--format", choices=("raw", "normal", "nms"), default="normal", help="Detect ONNX layout")
+    defaults.add_argument("--opset", type=positive_int, default=17, help="ONNX opset (minimum 17)")
+    defaults.add_argument("--batch", type=positive_int, default=1, help="Export example batch size")
+    defaults.add_argument("--max-det", type=positive_int, default=32, help="NMS maximum detections")
+    defaults.add_argument("--conf", type=probability, default=0.25, help="NMS confidence threshold")
+    defaults.add_argument("--iou", type=probability, default=0.7, help="NMS IoU threshold")
+
+    args = parse_stage_args(parser, "export", argv)
 
     if not args.weights.is_file() or args.weights.suffix != ".pt":
         parser.error("--weights must be an existing local .pt file")
+    if args.opset < 17:
+        parser.error("--opset must be at least 17")
 
-    try:
-        args.task = infer_task_from_weights(args.weights)
-        args.imgsz = parse_imgsz(args.imgsz if args.imgsz is not None else TASK_IMGSZ[args.task])
-    except ValueError as exc:
-        parser.error(str(exc))
-
-    if args.task != "detect" and args.format != "normal":
-        parser.error("--format is only supported for detect checkpoints")
     return parser, args
 
 
@@ -42,6 +56,8 @@ def main(argv=None):
             layout=args.format,
             fp32_output=args.fp32_output,
             qdq_output=args.qdq_output,
+            trust_checkpoint=args.trust_checkpoint,
+            options=ONNXOptions(args.opset, args.batch, args.dynamic, args.max_det, args.conf, args.iou),
         )
     except ValueError as exc:
         parser.error(str(exc))

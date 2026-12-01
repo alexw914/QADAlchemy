@@ -12,7 +12,6 @@ from pathlib import Path
 
 from yolo_io import (
     WORKSPACE,
-    ensure_env,
     greedy_match_boxes,
     label_path,
     load_dataset_yaml,
@@ -111,7 +110,6 @@ def main():
         if cfg_nc != nc or (names is not None and cfg.get("names") is not None and cfg["names"] != names):
             parser.error("Class definitions differ")
 
-    ensure_env()
     import yaml
     from ultralytics import YOLO
 

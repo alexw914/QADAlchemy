@@ -1,19 +1,44 @@
 """Shared ONNX export, verification, and ModelOpt QAT checkpoint restoration helpers."""
 
+from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from core.utils import ensure_env
+from core.checkpoint import read_checkpoint
 
 
-def inspect_checkpoint(weights):
-    """Detect whether a .pt checkpoint is a ModelOpt INT8 QAD checkpoint. Returns (is_quantized, payload_or_none)."""
-    ensure_env()
-    import torch
+@dataclass(frozen=True)
+class ONNXOptions:
+    opset: int = 17
+    batch: int = 1
+    dynamic: bool = False
+    max_det: int = 32
+    conf: float = 0.25
+    iou: float = 0.7
 
-    payload = torch.load(weights.resolve(), map_location="cpu", weights_only=False)
-    is_quantized = isinstance(payload, dict) and {"modelopt_state", "model_state_dict"} <= payload.keys()
-    return is_quantized, (payload if is_quantized else None)
+
+def inspect_checkpoint(weights, *, trust_checkpoint=False):
+    """Return whether a checkpoint is QAD and its payload if quantized."""
+    checkpoint = read_checkpoint(weights, trust_checkpoint=trust_checkpoint)
+    return checkpoint.is_quantized, checkpoint.payload if checkpoint.is_quantized else None
+
+
+def prepare_fp32_model(weights, payload):
+    """Prepare the already-deserialized Ultralytics model for export."""
+    from torch import nn, tensor
+    from ultralytics.utils import DEFAULT_CFG_DICT
+
+    model = (payload.get("ema") or payload["model"]).cpu().float().eval()
+    model.args = {**DEFAULT_CFG_DICT, **(payload.get("train_args") or {})}
+    model.pt_path = str(weights)
+    if not hasattr(model, "stride"):
+        model.stride = tensor([32.0])
+    for module in model.modules():
+        if hasattr(module, "inplace"):
+            module.inplace = True
+        elif isinstance(module, nn.Upsample) and not hasattr(module, "recompute_scale_factor"):
+            module.recompute_scale_factor = None
+    return model
 
 
 def output_path(weights, precision, layout="normal"):
@@ -22,18 +47,17 @@ def output_path(weights, precision, layout="normal"):
 
 
 def resolve_export_paths(weights, *, is_quantized, fp32_output, qdq_output, layout="normal"):
-    fp32 = fp32_output or output_path(weights, "fp32", layout)
-    if fp32.suffix != ".onnx":
+    if fp32_output is not None and fp32_output.suffix != ".onnx":
         raise ValueError("FP32 output must end in .onnx")
     if not is_quantized:
         if qdq_output is not None:
             raise ValueError("--qdq-output is only supported for quantized QAD checkpoints")
-        return fp32, None
+        return fp32_output or output_path(weights, "fp32", layout), None
 
     qdq = qdq_output or output_path(weights, "int8", layout)
-    if qdq.suffix != ".onnx" or qdq.resolve() == fp32.resolve():
+    if qdq.suffix != ".onnx" or (fp32_output is not None and qdq.resolve() == fp32_output.resolve()):
         raise ValueError("QDQ and FP32 outputs must be distinct .onnx paths")
-    return fp32, qdq
+    return fp32_output, qdq
 
 
 def export_verified_onnx(
@@ -46,27 +70,35 @@ def export_verified_onnx(
     check_input_signature=False,
     require_op=None,
     metadata=None,
+    options=ONNXOptions(),
+    dynamic_axes=None,
 ):
     import onnx
     import torch
 
     h, w = imgsz if isinstance(imgsz, (tuple, list)) else (imgsz, imgsz)
     names = [name for name, _ in expected_outputs]
-    example = torch.zeros(1, 3, h, w)
+    example = torch.zeros(options.batch, 3, h, w)
     output = output.resolve()
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as directory:
         temporary = Path(directory) / output.name
         with torch.no_grad():
             torch.onnx.export(
-                wrapper, example, str(temporary), opset_version=17, dynamo=False,
+                wrapper, example, str(temporary), opset_version=options.opset, dynamo=False,
                 external_data=False, input_names=["images"], output_names=names,
+                dynamic_axes=dynamic_axes,
             )
 
         graph = onnx.load(temporary)
         onnx.checker.check_model(graph, full_check=True)
 
-        if check_input_signature:
+        if dynamic_axes:
+            for value in (*graph.graph.input, *graph.graph.output):
+                for axis, symbol in dynamic_axes.get(value.name, {}).items():
+                    if value.type.tensor_type.shape.dim[axis].dim_param != symbol:
+                        raise RuntimeError(f"Unexpected dynamic ONNX dimension: {value.name}[{axis}]")
+        elif check_input_signature:
             actual_in = [
                 (v.name, v.type.tensor_type.elem_type, tuple(d.dim_value for d in v.type.tensor_type.shape.dim))
                 for v in graph.graph.input
@@ -114,5 +146,6 @@ def restore_and_export_qad(model, payload, fp32, qdq, export_fn, *, strict=True,
     if before_export is not None:
         before_export(model)
     export_fn(model, qdq, quantized=True)
-    mtq.disable_quantizer(model, "*")
-    export_fn(model, fp32, quantized=False)
+    if fp32 is not None:
+        mtq.disable_quantizer(model, "*")
+        export_fn(model, fp32, quantized=False)

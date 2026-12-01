@@ -1,5 +1,6 @@
 """Shared ModelOpt INT8 QAT CLI finalization, distributed launch, and trainer config helpers."""
 
+import json
 import os
 import subprocess
 import sys
@@ -8,60 +9,69 @@ from pathlib import Path
 from core.utils import reserve_run_dir
 
 
-def launch_qad_distributed(script_path, args, devices):
+def save_run_config(run, args, trainer_args=None):
+    """Record toolkit options and effective Ultralytics overrides alongside the run."""
+    run = Path(run)
+    run.mkdir(parents=True, exist_ok=True)
+    world_size = len(args.device.split(","))
+    per_rank_batch = args.batch // world_size
+    record = {
+        "format": "qad-run",
+        "options": vars(args),
+        "calibration_sampling": "distributed-shuffled" if world_size > 1 else "single-device-shuffled",
+        "auto_search_batch": per_rank_batch if args.strategy == "auto" else None,
+        "world_size": world_size,
+        "global_batch": args.batch,
+        "per_rank_batch": per_rank_batch,
+    }
+    if trainer_args is not None:
+        record["effective_trainer_args"] = vars(trainer_args)
+    target = run / "qad_config.json"
+    temporary = target.with_suffix(".tmp")
+    temporary.write_text(json.dumps(record, default=str, indent=2) + "\n", encoding="utf-8")
+    temporary.replace(target)
+
+
+def launch_qad_distributed(args, devices):
     world_size = len(devices)
     run = reserve_run_dir(args.project, args.name)
-    run_args = [*sys.argv[1:], "--project", str(run.parent), "--name", run.name]
-    env = {**os.environ, "QAD_RESERVED_RUN": str(run)}
-    script = str(Path(script_path).resolve())
+    args.name = run.name
+    args.exist_ok = True
+    save_run_config(run, args)
+    plan_path = run / "qad_config.json"
 
+    command = [sys.executable, "-m"]
+    worker = ["core.qad.worker", str(plan_path)]
     if args.strategy == "auto":
-        config_file = run / "auto_quantize_config.pt"
-        search_status = subprocess.call(
-            [
-                sys.executable, script, *run_args, "--device", devices[0],
-                "--batch", str(args.batch // world_size),
-            ],
-            env={**env, "QAD_SEARCH_ONLY": "1", "QAD_AUTO_CONFIG": str(config_file)},
-        )
-        if search_status:
-            return search_status
-        env["QAD_AUTO_CONFIG"] = str(config_file)
-
-    return subprocess.call(
-        [
-            sys.executable, "-m", "torch.distributed.run", "--standalone",
-            "--nproc_per_node", str(world_size), script, *run_args,
-        ],
-        env=env,
-    )
+        status = subprocess.call([*command, *worker, "--search"])
+        if status:
+            return status
+    return subprocess.call([
+        *command, "torch.distributed.run", "--standalone", "--nproc_per_node",
+        str(world_size), "--module", *worker,
+    ])
 
 
 def dispatch_qad_main(script_path, parse_args_fn, run_training_fn):
     parser, args, devices = parse_args_fn()
     world_size = len(devices)
-    search_only = os.environ.get("QAD_SEARCH_ONLY") == "1"
-    config_path = os.environ.get("QAD_AUTO_CONFIG")
-
     if "LOCAL_RANK" in os.environ:
-        if args.strategy == "auto" and not config_path:
-            parser.error(
-                f"Launch multi-GPU auto QAD with {Path(script_path).name} directly so it can run the search first"
-            )
+        if args.strategy == "auto":
+            parser.error(f"Launch {Path(script_path).name} directly to run auto search before torchrun")
         if world_size < 2 or int(os.environ.get("WORLD_SIZE", "1")) != world_size:
             parser.error("torchrun process count must equal the number of selected GPUs")
     elif world_size > 1:
-        return launch_qad_distributed(script_path, args, devices)
+        return launch_qad_distributed(args, devices)
 
-    reserved_run = os.environ.get("QAD_RESERVED_RUN")
-    if reserved_run and Path(reserved_run) == Path(args.project) / args.name:
-        args.exist_ok = True
-
-    return run_training_fn(args, world_size, search_only, config_path)
+    return run_training_fn(args, world_size, False, None)
 
 
-def build_qad_trainer_cfg(args, task, **extra):
-    cfg = {
+def run_trainer(trainer_type, args, world_size, search_only, config_path, setup_distillation, **task_overrides):
+    """Run a task trainer with shared callbacks and process-group cleanup."""
+    import torch.distributed as dist
+    from ultralytics.utils import RANK
+
+    overrides = {
         "data": args.data,
         "project": args.project,
         "name": args.name,
@@ -73,7 +83,7 @@ def build_qad_trainer_cfg(args, task, **extra):
         "seed": args.seed,
         "exist_ok": args.exist_ok,
         "model": str(args.weights.resolve()),
-        "task": task,
+        "task": args.task,
         "mode": "train",
         "optimizer": "AdamW",
         "lr0": args.lr0,
@@ -88,6 +98,21 @@ def build_qad_trainer_cfg(args, task, **extra):
         "val": True,
         "save": True,
         "patience": args.patience,
+        **task_overrides,
     }
-    cfg.update(extra)
-    return cfg
+    try:
+        trainer = trainer_type(
+            qad_args=args, world_size=world_size, search_only=search_only,
+            config_path=config_path, overrides=overrides,
+        )
+        if search_only:
+            trainer.setup_model()
+            return
+        if RANK in (-1, 0):
+            trainer.add_callback("on_train_start", lambda t: save_run_config(t.save_dir, args, t.args))
+        if args.distill:
+            trainer.add_callback("on_train_start", lambda t: setup_distillation(t, args))
+        trainer.train()
+    finally:
+        if dist.is_initialized():
+            dist.destroy_process_group()

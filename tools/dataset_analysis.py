@@ -17,7 +17,6 @@ from typing import Any
 from yolo_io import (
     WORKSPACE,
     box_iou,
-    ensure_env,
     greedy_match_boxes,
     label_path,
     load_dataset_yaml,
@@ -126,7 +125,6 @@ def priority_score(issue: dict[str, Any]) -> float:
 def main() -> None:
     args = parse_args()
 
-    ensure_env()
     from ultralytics import YOLO
 
     data_yaml = args.data.resolve()

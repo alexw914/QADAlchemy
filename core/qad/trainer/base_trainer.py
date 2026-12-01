@@ -1,6 +1,7 @@
 """Shared ModelOpt INT8 QAT base trainer for detection and classification."""
 
 from copy import deepcopy
+from importlib.metadata import version
 from itertools import islice
 
 import modelopt.torch.opt as mto
@@ -8,19 +9,30 @@ import modelopt.torch.quantization as mtq
 import numpy as np
 import torch
 import torch.distributed as dist
+import ultralytics
 from modelopt.torch.quantization.nn import TensorQuantizer
 from torch import nn
 from ultralytics.utils import LOGGER, RANK
 from ultralytics.utils.torch_utils import unwrap_model
 
+from core.checkpoint import QAD_SCHEMA_VERSION
+from core.utils import parse_imgsz
+
 
 class BaseQADTrainer:
     """Mixin carrying shared ModelOpt calibration, EMA sync, NaN guard, and checkpoint saving."""
 
-    qad_args = None
-    qad_world_size = 1
-    qad_search_only = False
-    qad_config_path = None
+    def __init__(self, *, qad_args, world_size, search_only, config_path, **kwargs):
+        self.qad_args = qad_args
+        self.qad_world_size = world_size
+        self.qad_search_only = search_only
+        self.qad_config_path = config_path
+        super().__init__(**kwargs)
+
+    def calibration_sampler(self, dataset):
+        if self.qad_world_size > 1 and dist.is_initialized():
+            return torch.utils.data.DistributedSampler(dataset, shuffle=True, seed=self.qad_args.seed)
+        return None
 
     def apply_quantization(self, loader):
         if self.qad_args.strategy != "auto":
@@ -126,13 +138,36 @@ class BaseQADTrainer:
             f"preserving previous checkpoints under {self.wdir}"
         )
 
-    def save_qad_checkpoint(self, model, extra_payload=None):
+    def save_qad_checkpoint(self, model, *, logit_affine=None, is_best=None):
         self.wdir.mkdir(parents=True, exist_ok=True)
         paths = [self.wdir / "last.pt"]
-        if self.best_fitness == self.fitness:
+        if is_best is None:
+            is_best = self.best_fitness == self.fitness
+        if is_best:
             paths.append(self.wdir / "best.pt")
 
         checkpoint = {
+            "checkpoint_type": "qad",
+            "schema_version": QAD_SCHEMA_VERSION,
+            "model_task": self.qad_args.task,
+            "imgsz": list(parse_imgsz(self.args.imgsz)),
+            "quantization": {
+                "strategy": self.qad_args.strategy,
+                "calib_method": self.qad_args.calib_method,
+                "calib_batches": self.qad_args.calib_batches,
+                "effective_bits": self.qad_args.effective_bits if self.qad_args.strategy == "auto" else None,
+                "score_batches": self.qad_args.score_batches if self.qad_args.strategy == "auto" else None,
+            },
+            "library_versions": {
+                "ultralytics": ultralytics.__version__,
+                "nvidia-modelopt": version("nvidia-modelopt"),
+                "torch": str(torch.__version__),
+            },
+            "logit_affine": {"folded": False} if logit_affine is None else {
+                "folded": True,
+                "a": [float(value) for value in logit_affine[0]],
+                "b": [float(value) for value in logit_affine[1]],
+            },
             "modelopt_state": mto.modelopt_state(model),
             "model_state_dict": model.state_dict(),
             "model_yaml": model.yaml,
@@ -140,9 +175,6 @@ class BaseQADTrainer:
             "model_names": model.names,
             "model_fused": bool(self.qad_args.fuse_before_quantization),
         }
-        if extra_payload:
-            checkpoint.update(extra_payload)
-
         for path in paths:
             temporary = path.with_suffix(".tmp")
             torch.save(checkpoint, temporary)

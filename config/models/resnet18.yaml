@@ -1,0 +1,10 @@
+# ResNet18 feature extractor and Ultralytics classification head.
+# Set weights to DEFAULT instead of null to initialize from TorchVision weights.
+nc: 10
+
+backbone:
+  # [from, repeats, module, [channels, model, weights, unwrap, truncate]]
+  - [-1, 1, TorchVision, [512, resnet18, null, true, 2]]
+
+head:
+  - [-1, 1, Classify, [nc]]

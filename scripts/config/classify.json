@@ -1,0 +1,29 @@
+{
+  "task": "classify",
+  "common": {
+    "data": "dataset/food-101",
+    "imgsz": 640,
+    "device": "0,1",
+    "seed": 42
+  },
+  "train": {
+    "model": "config/models/resnet18-cls.yaml",
+    "epochs": 100,
+    "batch": 64,
+    "workers": 8,
+    "amp": true
+  },
+  "qad": {
+    "weights": "runs/classify/food-101-resnet18/weights/best.pt",
+    "distill": true,
+    "strategy": "full",
+    "epochs": 10,
+    "batch": 64,
+    "workers": 4,
+    "calib_batches": 32,
+    "calib_method": "max"
+  },
+  "export": {
+    "weights": "runs/classify/food-101-resnet18/weights/best.pt"
+  }
+}

@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.DS_Store
+.idea/
+.vscode/
+runs/
+dataset/
+*.pt
+*.pth
+*.onnx
+*.tflite
+*.engine
+*.log

@@ -1,0 +1,30 @@
+{
+  "task": "detect",
+  "common": {
+    "data": "dataset/packageblock_all/data.yaml",
+    "imgsz": 1280,
+    "device": "0,1",
+    "seed": 42
+  },
+  "train": {
+    "model": "config/models/yolov8s.yaml",
+    "epochs": 100,
+    "batch": 64,
+    "workers": 8,
+    "amp": true
+  },
+  "qad": {
+    "weights": "runs/detect/packageblock_all-yolov8s/weights/best.pt",
+    "distill": true,
+    "strategy": "full",
+    "epochs": 10,
+    "batch": 64,
+    "workers": 4,
+    "calib_batches": 32,
+    "calib_method": "max"
+  },
+  "export": {
+    "weights": "runs/detect/packageblock_all-yolov8s/weights/best.pt",
+    "format": "normal"
+  }
+}

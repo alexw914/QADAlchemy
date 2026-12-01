@@ -1,0 +1,10 @@
+# MobileNetV3-Large feature extractor and Ultralytics classification head.
+# Set weights to DEFAULT instead of null to initialize from TorchVision weights.
+nc: 10
+
+backbone:
+  # [from, repeats, module, [channels, model, weights, unwrap, truncate]]
+  - [-1, 1, TorchVision, [960, mobilenet_v3_large, null, true, 2]]
+
+head:
+  - [-1, 1, Classify, [nc]]

@@ -97,7 +97,7 @@ def validate_classify_dataset(data_path):
 
 def validate_dataset(data_path, task):
     """Validate dataset path for the given task and return the resolved Path."""
-    if task == "detect":
+    if task in SUPPORTED_TASKS and task != "classify":
         if not data_path.is_file():
             raise ValueError(f"dataset YAML not found: {data_path}")
         return data_path.resolve()
@@ -138,7 +138,7 @@ def infer_task_from_weights(weights_path):
 
 def has_test_split(data, task):
     """Return True if the dataset provides a valid test split."""
-    if task == "detect":
+    if task in SUPPORTED_TASKS and task != "classify":
         from ultralytics.data.utils import check_det_dataset
 
         test = check_det_dataset(str(data), autodownload=False).get("test")

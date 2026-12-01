@@ -23,7 +23,7 @@ def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
     required = parser.add_argument_group("required arguments")
     required.add_argument("--task", choices=SUPPORTED_TASKS, required=True, help="Model task type")
-    required.add_argument("--data", required=True, type=Path, help="Dataset YAML (detect) or class-folder dir (classify)")
+    required.add_argument("--data", required=True, type=Path, help="Dataset YAML or class-folder directory (classify)")
     required.add_argument("--model", required=True, help="Model YAML or pretrained .pt")
 
     optional = parser.add_argument_group("optional overrides and switches")
@@ -52,7 +52,7 @@ def parse_args():
         args.model = str(Path(args.model).resolve())
 
     dataset_name = data.name
-    if args.task == "detect":
+    if args.task != "classify":
         dataset_name = data.parent.name if data.stem in {"data", "dataset"} else data.stem
     model_name = Path(args.model).stem.rstrip(".")
     args.imgsz = args.imgsz or TASK_IMGSZ[args.task]

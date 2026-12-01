@@ -26,7 +26,7 @@ from core.utils import (
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
     required = parser.add_argument_group("required arguments")
-    required.add_argument("--data", required=True, type=Path, help="Dataset YAML (detect) or class-folder dir (classify)")
+    required.add_argument("--data", required=True, type=Path, help="Dataset YAML or class-folder directory (classify)")
     required.add_argument("--weights", required=True, type=Path, help="Trusted FP32 training checkpoint (best.pt)")
 
     optional = parser.add_argument_group("optional overrides and switches")
@@ -42,8 +42,8 @@ def parse_args():
     optional.add_argument("--fuse-before-quantization", action=argparse.BooleanOptionalAction, default=False)
     optional.add_argument("--config", type=Path, help="JSON stage preset")
 
+    optional.add_argument("--fraction", type=probability, help="Training dataset fraction for spatial tasks")
     detect_overrides = parser.add_argument_group("optional detect overrides")
-    detect_overrides.add_argument("--fraction", type=probability)
     detect_overrides.add_argument("--min-map50-95", type=float)
     detect_overrides.add_argument("--min-match-iou75", type=probability)
 
@@ -96,6 +96,8 @@ def parse_args():
         if checkpoint.is_quantized:
             raise ValueError("--weights must contain an FP32 training checkpoint")
         args.task = checkpoint.task
+        if args.distill and args.task not in {"detect", "classify"}:
+            raise ValueError(f"--distill is not supported for {args.task}; omit it for QAT")
         if args.task == "detect" and args.distill and args.align_min_score >= args.align_score:
             raise ValueError(f"--align-min-score ({args.align_min_score:g}) must be < --align-score ({args.align_score:g})")
         args.data = str(validate_dataset(args.data, args.task))

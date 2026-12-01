@@ -8,6 +8,9 @@ WORKSPACE = _SOURCE_ROOT if (_SOURCE_ROOT / "config" / "models").is_dir() else P
 TASK_IMGSZ = {
     "detect": 1280,
     "classify": 640,
+    "obb": 1024,
+    "segment": 640,
+    "pose": 640,
 }
 SUPPORTED_TASKS = tuple(TASK_IMGSZ)
 

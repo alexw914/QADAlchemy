@@ -1,6 +1,6 @@
 """Detection ModelOpt INT8 QAT training and FP32 teacher-alignment distillation."""
 
-from ..common import run_trainer
+from ..common import run_spatial_trainer
 
 
 def setup_detect_distillation(trainer, args):
@@ -80,7 +80,4 @@ def setup_detect_distillation(trainer, args):
 def run_detect_qad(args, world_size, search_only, config_path):
     from ..trainer.detect_trainer import DetectionQADTrainer
 
-    overrides = dict(mosaic=0.0, close_mosaic=0, mixup=0.0, copy_paste=0.0, erasing=0.0)
-    if args.fraction is not None:
-        overrides["fraction"] = args.fraction
-    run_trainer(DetectionQADTrainer, args, world_size, search_only, config_path, setup_detect_distillation, **overrides)
+    return run_spatial_trainer(DetectionQADTrainer, args, world_size, search_only, config_path, setup_detect_distillation)

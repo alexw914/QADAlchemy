@@ -18,18 +18,20 @@ class TestSplitTest(unittest.TestCase):
             (dataset / "test" / "cat").mkdir()
             self.assertTrue(has_test_split(dataset, "classify"))
 
-    def test_detection_checks_every_resolved_test_path(self):
+    def test_spatial_tasks_check_every_resolved_test_path(self):
         with tempfile.TemporaryDirectory() as directory:
             dataset = Path(directory) / "data.yaml"
             present = Path(directory) / "images"
             present.mkdir()
-            check = Mock(side_effect=[
-                {"test": None},
-                {"test": str(present)},
-                {"test": [str(present), str(present / "missing")]},
-            ])
-            with patch.dict("sys.modules", {"ultralytics.data.utils": SimpleNamespace(check_det_dataset=check)}):
-                self.assertFalse(has_test_split(dataset, "detect"))
-                self.assertTrue(has_test_split(dataset, "detect"))
-                self.assertFalse(has_test_split(dataset, "detect"))
-            check.assert_called_with(str(dataset), autodownload=False)
+            for task in ("detect", "obb", "segment", "pose"):
+                with self.subTest(task=task):
+                    check = Mock(side_effect=[
+                        {"test": None},
+                        {"test": str(present)},
+                        {"test": [str(present), str(present / "missing")]},
+                    ])
+                    with patch.dict("sys.modules", {"ultralytics.data.utils": SimpleNamespace(check_det_dataset=check)}):
+                        self.assertFalse(has_test_split(dataset, task))
+                        self.assertTrue(has_test_split(dataset, task))
+                        self.assertFalse(has_test_split(dataset, task))
+                    check.assert_called_with(str(dataset), autodownload=False)

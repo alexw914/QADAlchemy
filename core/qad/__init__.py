@@ -1,10 +1,19 @@
-"""Core QAD public entrypoints for detection and classification."""
+"""Core QAD public entrypoints and task dispatch."""
 
 from .task.classify import run_classify_qad
 from .common import dispatch_qad_main
 from .task.detect import run_detect_qad
+from .task.obb import run_obb_qad
+from .task.pose import run_pose_qad
+from .task.segment import run_segment_qad
 
-QAD_RUNNERS = {"detect": run_detect_qad, "classify": run_classify_qad}
+QAD_RUNNERS = {
+    "detect": run_detect_qad,
+    "classify": run_classify_qad,
+    "obb": run_obb_qad,
+    "segment": run_segment_qad,
+    "pose": run_pose_qad,
+}
 
 __all__ = [
     "BaseQADTrainer",
@@ -12,6 +21,9 @@ __all__ = [
     "dispatch_qad_main",
     "run_classify_qad",
     "run_detect_qad",
+    "run_obb_qad",
+    "run_pose_qad",
+    "run_segment_qad",
     "run_training",
 ]
 

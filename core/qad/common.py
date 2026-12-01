@@ -66,7 +66,14 @@ def dispatch_qad_main(script_path, parse_args_fn, run_training_fn):
     return run_training_fn(args, world_size, False, None)
 
 
-def run_trainer(trainer_type, args, world_size, search_only, config_path, setup_distillation, **task_overrides):
+def run_spatial_trainer(trainer_type, args, world_size, search_only, config_path, setup_distillation=None):
+    overrides = dict(mosaic=0.0, close_mosaic=0, mixup=0.0, copy_paste=0.0, erasing=0.0)
+    if args.fraction is not None:
+        overrides["fraction"] = args.fraction
+    return run_trainer(trainer_type, args, world_size, search_only, config_path, setup_distillation, **overrides)
+
+
+def run_trainer(trainer_type, args, world_size, search_only, config_path, setup_distillation=None, **task_overrides):
     """Run a task trainer with shared callbacks and process-group cleanup."""
     import torch.distributed as dist
     from ultralytics.utils import RANK
@@ -110,7 +117,7 @@ def run_trainer(trainer_type, args, world_size, search_only, config_path, setup_
             return
         if RANK in (-1, 0):
             trainer.add_callback("on_train_start", lambda t: save_run_config(t.save_dir, args, t.args))
-        if args.distill:
+        if args.distill and setup_distillation is not None:
             trainer.add_callback("on_train_start", lambda t: setup_distillation(t, args))
         trainer.train()
     finally:

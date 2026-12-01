@@ -1,4 +1,4 @@
-"""Shared ModelOpt INT8 QAT base trainer for detection and classification."""
+"""Shared ModelOpt INT8 QAT base trainer for Ultralytics vision tasks."""
 
 from copy import deepcopy
 from importlib.metadata import version

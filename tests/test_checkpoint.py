@@ -10,7 +10,13 @@ from core.export import EXPORTERS, export_model
 
 
 def qad_payload(task):
-    head = {"detect": "Detect", "classify": "Classify"}[task]
+    head = {
+        "detect": "Detect",
+        "classify": "Classify",
+        "obb": "OBB",
+        "segment": "Segment",
+        "pose": "Pose",
+    }[task]
     return {
         "checkpoint_type": "qad",
         "schema_version": 1,
@@ -39,7 +45,7 @@ class CheckpointTest(unittest.TestCase):
         self.weights = Path(temporary.name) / "renamed.pt"
 
     def test_schema_metadata_is_authoritative(self):
-        for task in ("detect", "classify"):
+        for task in ("detect", "classify", "obb", "segment", "pose"):
             with self.subTest(task=task):
                 self.load.return_value = qad_payload(task)
                 checkpoint = read_checkpoint(self.weights)
@@ -48,11 +54,11 @@ class CheckpointTest(unittest.TestCase):
                 self.assertTrue(checkpoint.is_quantized)
 
     def test_old_weights_infer_task_from_contents(self):
-        for task in ("detect", "classify"):
+        for task in ("detect", "classify", "obb", "segment", "pose"):
             with self.subTest(task=task):
                 payload = qad_payload(task)
                 del payload["checkpoint_type"], payload["schema_version"]
-                if task == "detect":
+                if task != "classify":
                     del payload["model_task"]
                 self.load.return_value = payload
                 self.assertEqual(read_checkpoint(self.weights).task, task)
@@ -70,7 +76,7 @@ class CheckpointTest(unittest.TestCase):
         yaml = SimpleNamespace(safe_load=Mock(return_value={"task": "classify"}))
         with patch.dict("sys.modules", {"yaml": yaml}):
             self.assertEqual(read_checkpoint(path).task, "classify")
-            yaml.safe_load.return_value = {"task": "segment"}
+            yaml.safe_load.return_value = {"task": "unsupported-task"}
             with self.assertRaisesRegex(ValueError, "unsupported checkpoint task"):
                 read_checkpoint(path)
 

@@ -7,7 +7,7 @@
     "seed": 42
   },
   "train": {
-    "model": "config/models/resnet18-cls.yaml",
+    "model": "config/models/resnet18.yaml",
     "epochs": 100,
     "batch": 64,
     "workers": 8,

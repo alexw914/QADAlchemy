@@ -3,7 +3,6 @@
 import json
 from copy import deepcopy
 
-import modelopt.torch.quantization as mtq
 import numpy as np
 import torch
 from ultralytics.data import build_yolo_dataset
@@ -100,21 +99,12 @@ class YOLOQADTrainer(QADMixin):
             loss, _ = model.loss(batch, preds=forward_step(model, batch))
             loss.sum().backward()
 
-        format_name, _ = self.modelopt_format_config()
-        self.model, search_state = mtq.auto_quantize(
-            self.model.eval(),
-            constraints={"effective_bits": self.qad_args.effective_bits},
-            quantization_formats=[format_name],
-            data_loader=loader,
+        self.run_auto_quantize(
+            loader,
             forward_step=forward_step,
-            forward_backward_step=score_step,
+            score_step=score_step,
             disabled_layers=[f"model.{head_index}.dfl.*"],
-            num_calib_steps=self.qad_args.calib_batches,
-            num_score_steps=self.qad_args.score_batches,
-            method="gradient",
-            verbose=True,
         )
-        self.save_auto_quantize_state(search_state)
 
     def sync_ema_fixed_buffers(self):
         """Copy fixed DFL projection and static quantizer amax buffers from student to EMA."""

@@ -91,6 +91,24 @@ class QADMixin:
         config["algorithm"] = {"method": method, "distributed_sync": self.qad_world_size > 1}
         self.model = mtq.quantize(self.model.eval(), config, forward_loop=forward_loop)
 
+    def run_auto_quantize(self, loader, *, forward_step, score_step, disabled_layers=None):
+        format_name, _ = self.modelopt_format_config()
+        kwargs = {
+            "constraints": {"effective_bits": self.qad_args.effective_bits},
+            "quantization_formats": [format_name],
+            "data_loader": loader,
+            "forward_step": forward_step,
+            "forward_backward_step": score_step,
+            "num_calib_steps": self.qad_args.calib_batches,
+            "num_score_steps": self.qad_args.score_batches,
+            "method": "gradient",
+            "verbose": True,
+        }
+        if disabled_layers:
+            kwargs["disabled_layers"] = list(disabled_layers)
+        self.model, search_state = mtq.auto_quantize(self.model.eval(), **kwargs)
+        self.save_auto_quantize_state(search_state)
+
     def save_auto_quantize_state(self, search_state):
         self.model.zero_grad(set_to_none=True)
         self.model.criterion = None

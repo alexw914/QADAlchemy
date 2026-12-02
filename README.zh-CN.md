@@ -2,7 +2,7 @@
 
 [English](README.md) | 简体中文
 
-`QADAlchemy`（包名 `qad-alchemy`，导入名 `qad_alchemy`）是基于 Ultralytics 与 NVIDIA ModelOpt 的视觉模型训练、量化感知蒸馏（QAD）与 ONNX 导出工具集，面向 TensorRT 部署。它将 FP32 训练、QAT/QAD 蒸馏微调、QDQ ONNX 导出以及精度/分布验证组织在统一工作流下。
+`QADAlchemy`（包名 `qad-alchemy`，导入名 `qad_alchemy`）是基于 Ultralytics 与 NVIDIA ModelOpt 的视觉模型训练、Quantization-Aware Distillation（量化感知蒸馏，QAD）与 ONNX 导出工具集，面向 TensorRT 部署。它将 FP32 训练、QAD 蒸馏微调、QDQ ONNX 导出以及精度/分布验证组织在统一工作流下。
 
 ## 支持任务与格式
 
@@ -30,7 +30,7 @@ pip install -r requirements.txt
 # 1. FP32 训练
 python3 train.py --task detect --model config/models/yolov8s.yaml --data /path/to/data.yaml
 
-# 2. QAD 蒸馏微调（--quant-format 默认 int8，可选 fp8；--strategy 可选 full|backbone|auto）
+# 2. Quantization-Aware Distillation（QAD）微调（--quant-format 默认 int8，可选 fp8；--strategy 可选 full|backbone|auto）
 python3 qad.py --weights runs/detect/<exp>/weights/best.pt --data /path/to/data.yaml --trust-checkpoint --distill
 
 # 3. 导出 ONNX（自动从权重识别任务、量化格式与量化粒度，默认输出 normal 格式）
@@ -49,7 +49,7 @@ python3 tests/smoke_qad.py --device cpu --work-dir /tmp/qad-smoke
 | 组件 / 目录 | 用途 |
 | --- | --- |
 | `train.py` / `qad-train` | 统一 FP32 训练入口 |
-| `qad.py` / `qad-finetune` | ModelOpt INT8/FP8 PTQ 校准、QAT/QAD 教师蒸馏与对齐选优入口 |
+| `qad.py` / `qad-finetune` | ModelOpt INT8/FP8 PTQ 校准、Quantization-Aware Distillation（QAD）教师蒸馏与对齐选优入口 |
 | `export.py` / `qad-export` | 统一 FP32 / INT8 / FP8 QDQ ONNX 导出入口 |
 | `qad_alchemy/` | 核心包（`import qad_alchemy`）：`qad_alchemy/qad/`（任务、对齐、Trainer）、`qad_alchemy/export/`（导出与检查）、`qad_alchemy/utils/`（配置与通用工具） |
 | `config/models/` | 五类任务的模型结构 YAML 配置 |
@@ -63,6 +63,6 @@ python3 tests/smoke_qad.py --device cpu --work-dir /tmp/qad-smoke
 | 组件 | 版本 | 说明 |
 | --- | --- | --- |
 | PyTorch / Ultralytics | `torch==2.11.0`、`ultralytics==8.4.223` | 训练、多卡 DDP 与验证基础框架 |
-| NVIDIA ModelOpt | `nvidia-modelopt==0.48.0` | 对称 INT8（`--quant-format int8`）与 FP8（`--quant-format fp8`）校准、QAT 与梯度敏感度混合精度 |
+| NVIDIA ModelOpt | `nvidia-modelopt==0.48.0` | 对称 INT8（`--quant-format int8`）与 FP8（`--quant-format fp8`）校准、Quantization-Aware Distillation（QAD）与梯度敏感度混合精度 |
 | ONNX | 无强制限制 | 标准 Q/DQ 算子导出与结构校验 |
 | TensorRT / [HybridRT](https://github.com/alexw914/HybridRT.git) | ModelOpt 推荐的 TensorRT 版本 | 端到端推理验证通过 `trtexec` 构建 engine 并接入 HybridRT `hrt-validate` |

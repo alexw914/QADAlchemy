@@ -1,0 +1,68 @@
+# qad-toolkit
+
+[English](README.md) | 简体中文
+
+`qad-toolkit` 是基于 Ultralytics 与 NVIDIA ModelOpt 的视觉模型训练、量化感知蒸馏（QAD）与 ONNX 导出工具集，面向 TensorRT 部署。它将 FP32 训练、QAT/QAD 蒸馏微调、QDQ ONNX 导出以及精度/分布验证组织在统一工作流下。
+
+## 支持任务与格式
+
+| 任务 | 预置模型配置 | 量化策略（`--strategy`） | ONNX 导出布局（`--format`） |
+| --- | --- | --- | --- |
+| 目标检测（`detect`） | `yolov8s.yaml` | `full`、`backbone`、`auto` | `normal`、`raw`、`nms` |
+| 旋转框检测（`obb`） | `yolov8s-obb.yaml` | `full`、`backbone`、`auto` | `normal`、`raw` |
+| 实例分割（`segment`） | `yolov8s-seg.yaml` | `full`、`backbone`、`auto` | `normal`、`raw` |
+| 姿态与关键点（`pose`） | `yolov8s-pose.yaml` | `full`、`backbone`、`auto` | `normal`、`raw` |
+| 图像分类（`classify`） | `resnet18.yaml`、`mobilenetv3.yaml` | `full`、`backbone`、`auto` | 分类输出（支持动态 batch） |
+
+策略说明与多任务实测对比见[量化与蒸馏策略说明](doc/qad-strategy.md)和[多任务量化测试报告](doc/qad-tasks-report.md)。
+
+## 安装与运行
+
+环境要求：Python 3.12，按 [requirements.txt](requirements.txt) 安装依赖：
+
+```bash
+pip install -r requirements.txt
+```
+
+典型使用流程（从仓库根目录执行）：
+
+```bash
+# 1. FP32 训练
+python3 train.py --task detect --model config/models/yolov8s.yaml --data /path/to/data.yaml
+
+# 2. INT8 QAD 蒸馏微调（支持单卡与 --device 0,1 多卡 DDP）
+python3 qad.py --weights runs/detect/<exp>/weights/best.pt --data /path/to/data.yaml --trust-checkpoint --distill
+
+# 3. 导出 ONNX（默认推荐 normal 已解码无 NMS 格式）
+python3 export.py --weights runs/detect/<exp>-qad/weights/best.pt
+```
+
+单元测试与端到端冒烟测试：
+
+```bash
+python3 -m unittest discover -s tests -v
+python3 tests/smoke_qad.py --device cpu --work-dir /tmp/qad-smoke
+```
+
+## 模块与目录
+
+| 组件 / 目录 | 用途 |
+| --- | --- |
+| `train.py` / `qad-train` | 统一 FP32 训练入口 |
+| `qad.py` / `qad-finetune` | ModelOpt INT8 PTQ 校准、QAT/QAD 教师蒸馏与对齐选优入口 |
+| `export.py` / `qad-export` | 统一 FP32 / INT8 QDQ ONNX 导出入口 |
+| `core/` | 核心实现：`core/qad/`（任务、对齐、Trainer）、`core/export/`（导出与检查）、`core/utils/`（配置与通用工具） |
+| `config/models/` | 五类任务的模型结构 YAML 配置 |
+| `tools/dataset_analysis/` | 数据集分析、子集抽样与标注可视化脚本 |
+| `tools/hrt/` | TensorRT 验证配置模板、生成脚本与执行流水线 |
+| `tools/verify_results/` | 5 类任务对比、Score 分布、Miss 样例与 ONNX 层敏感度分析脚本 |
+| `doc/`、`assets/`、`record/` | 策略与测试报告文档、报告图示资源与本地忽略的验证记录 |
+
+## 量化与部署支持
+
+| 组件 | 版本 | 说明 |
+| --- | --- | --- |
+| PyTorch / Ultralytics | `torch==2.11.0`、`ultralytics==8.4.223` | 训练、多卡 DDP 与验证基础框架 |
+| NVIDIA ModelOpt | `nvidia-modelopt==0.48.0` | 对称 INT8（权重 per-channel / 激活 per-tensor）校准、QAT 与梯度敏感度混合精度 |
+| ONNX | 无强制限制 | 标准 Q/DQ 算子导出与结构校验 |
+| TensorRT / [HybridRT](https://github.com/alexw914/HybridRT.git) | 与 ModelOpt 匹配的 TensorRT（如 TRT 10） | 端到端推理验证通过 `trtexec` 构建 engine 并接入 HybridRT `hrt-validate`（不支持 TRT 8.6 与 OpenVINO） |

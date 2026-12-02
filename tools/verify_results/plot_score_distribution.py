@@ -17,6 +17,7 @@ import math
 from pathlib import Path
 
 COLORS = {"FP32": "#ff0000", "QDQ": "#00ffff"}
+FALLBACK_COLORS = ("#2878b5", "#2ca02c", "#ff7f0e", "#9467bd", "#8c564b", "#e377c2")
 
 
 def load_scores(path: Path, class_id: int | None) -> tuple[list[float], int]:
@@ -61,11 +62,16 @@ def chart(title: str, series, min_score: float, max_score: float, bins: int, rad
     rows = []
     curves = []
     draw_min_score = min_score if draw_min_score is None else max(min_score, draw_min_score)
+    fallback_idx = 0
     for label, predictions in series:
         scores, centers, counts = bin_scores(predictions, min_score, max_score, bins)
         rows.append((label, scores, counts))
         draw_counts = [count if center >= draw_min_score else 0 for center, count in zip(centers, counts)]
-        curves.append((label, draw_counts, COLORS.get(label, "#2878b5")))
+        color = COLORS.get(label)
+        if color is None:
+            color = FALLBACK_COLORS[fallback_idx % len(FALLBACK_COLORS)]
+            fallback_idx += 1
+        curves.append((label, draw_counts, color))
     smoothed = [(label, smooth_counts(counts, radius), color) for label, counts, color in curves]
     ymax = max((max(values) for _, values, _ in smoothed), default=1) or 1
     ymax = max(5, math.ceil(ymax / 5) * 5)
@@ -78,7 +84,7 @@ def chart(title: str, series, min_score: float, max_score: float, bins: int, rad
         f'<text x="590" y="38" text-anchor="middle" class="title">{xml(title)}：score 分布对比</text>',
         f'<text x="590" y="67" text-anchor="middle" class="note">'
         f'统计 score∈[{min_score:.2f},{max_score:.2f}]；仅绘制 score≥{draw_min_score:.2f}；'
-        f'原始分箱宽度 {1 / bins:.3f}；'
+        f'原始分箱宽度 {(max_score - min_score) / bins:.3f}；'
         f'图线为 {2 * radius + 1} 段居中移动平均</text>',
     ]
     for tick in range(5):

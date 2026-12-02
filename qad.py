@@ -4,10 +4,10 @@ import argparse
 import sys
 from pathlib import Path
 
-from core.checkpoint import read_checkpoint
-from core.utils.config import parse_stage_args
-from core.qad import QAD_RUNNERS, dispatch_qad_main, run_training
-from core.utils import (
+from qad_alchemy.checkpoint import read_checkpoint
+from qad_alchemy.utils.config import parse_stage_args
+from qad_alchemy.qad import QAD_RUNNERS, dispatch_qad_main, run_training
+from qad_alchemy.utils import (
     QAD_DEFAULTS,
     QAD_MODE_DEFAULTS,
     SUPPORTED_QUANT_FORMATS,

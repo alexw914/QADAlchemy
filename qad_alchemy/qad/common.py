@@ -6,7 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from core.utils import reserve_run_dir
+from qad_alchemy.utils import reserve_run_dir
 
 
 def save_run_config(run, args, trainer_args=None):
@@ -41,7 +41,7 @@ def launch_qad_distributed(args, devices):
     plan_path = run / "qad_config.json"
 
     command = [sys.executable, "-m"]
-    worker = ["core.qad.worker", str(plan_path)]
+    worker = ["qad_alchemy.qad.worker", str(plan_path)]
     if args.strategy == "auto":
         status = subprocess.call([*command, *worker, "--search"])
         if status:

@@ -3,10 +3,10 @@
 import argparse
 from pathlib import Path
 
-from core.export import export_model
-from core.export.onnx import ONNXOptions
-from core.utils import SUPPORTED_TASKS, positive_int, probability
-from core.utils.config import parse_stage_args
+from qad_alchemy.export import export_model
+from qad_alchemy.export.onnx import ONNXOptions
+from qad_alchemy.utils import SUPPORTED_TASKS, positive_int, probability
+from qad_alchemy.utils.config import parse_stage_args
 
 
 def parse_args(argv=None):

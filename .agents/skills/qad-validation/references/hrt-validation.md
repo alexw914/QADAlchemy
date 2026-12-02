@@ -63,6 +63,6 @@ bash tools/hrt/run_hrt_validation.sh \
 ## 4. 无 `hrt-validate` 环境下的契约自检
 
 若本机仅有源码无 `trtexec` / `hrt-validate`，至少执行：
-1. `python3 -m compileall -q train.py qad.py export.py core tools` 与 `bash -n tools/hrt/run_hrt_validation.sh`；
+1. `python3 -m compileall -q train.py qad.py export.py qad_alchemy tools` 与 `bash -n tools/hrt/run_hrt_validation.sh`；
 2. `DRY_RUN=1 bash tools/hrt/run_hrt_validation.sh ...` 核对 5 类任务调用命令；
 3. 用符合 `results.json` 的构造数据跑通 `generate_model_configs.py` 与 5 个 `compare_*_results.py`，并在报告中注明未执行真实 TensorRT 推理。

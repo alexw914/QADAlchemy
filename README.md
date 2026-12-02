@@ -1,8 +1,8 @@
-# qad-toolkit
+# QADAlchemy
 
 English | [简体中文](README.zh-CN.md)
 
-`qad-toolkit` is a training, quantization-aware distillation (QAD), and ONNX export toolkit built on Ultralytics and NVIDIA ModelOpt for TensorRT deployment. It unifies FP32 training, QAT/QAD fine-tuning, QDQ ONNX export, and validation/analysis tools in one workflow.
+`QADAlchemy` (`qad-alchemy`) is a training, quantization-aware distillation (QAD), and ONNX export toolkit built on Ultralytics and NVIDIA ModelOpt for TensorRT deployment. It unifies FP32 training, QAT/QAD fine-tuning, QDQ ONNX export, and validation/analysis tools in one workflow.
 
 ## Supported Tasks and Formats
 
@@ -51,7 +51,7 @@ python3 tests/smoke_qad.py --device cpu --work-dir /tmp/qad-smoke
 | `train.py` / `qad-train` | Unified FP32 training CLI |
 | `qad.py` / `qad-finetune` | ModelOpt INT8/FP8 PTQ calibration, QAT/QAD teacher distillation, and alignment selection |
 | `export.py` / `qad-export` | Unified FP32 and INT8/FP8 QDQ ONNX export CLI |
-| `core/` | Core implementation: `core/qad/` (tasks, alignment, trainers), `core/export/` (ONNX export & checks), `core/utils/` (config & helpers) |
+| `qad_alchemy/` | Core package (`import qad_alchemy`): `qad_alchemy/qad/` (tasks, alignment, trainers), `qad_alchemy/export/` (ONNX export & checks), `qad_alchemy/utils/` (config & helpers) |
 | `config/models/` | Model architecture YAML configs across all five tasks |
 | `tools/dataset_analysis/` | Dataset statistics, subset selection, and label visualization |
 | `tools/hrt/` | TensorRT engine validation config template, generator, and runner |

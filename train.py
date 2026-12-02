@@ -4,7 +4,7 @@ import argparse
 import os
 from pathlib import Path
 
-from core.utils import (
+from qad_alchemy.utils import (
     SUPPORTED_TASKS,
     TASK_IMGSZ,
     TRAIN_DEFAULTS,
@@ -15,8 +15,8 @@ from core.utils import (
     resolve_task_project,
     validate_dataset,
 )
-from core.utils.config import parse_stage_args
-from core.utils.evaluate import evaluate_test_split
+from qad_alchemy.utils.config import parse_stage_args
+from qad_alchemy.utils.evaluate import evaluate_test_split
 
 
 def parse_args():

@@ -8,7 +8,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from core.utils.config import parse_stage_args
+from qad_alchemy.utils.config import parse_stage_args
 from export import parse_args as parse_export_args
 from qad import parse_args as parse_qad_args
 

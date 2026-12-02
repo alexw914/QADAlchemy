@@ -2,7 +2,7 @@
 
 from copy import deepcopy
 
-from core.checkpoint import QAD_STATE_KEYS, read_checkpoint
+from qad_alchemy.checkpoint import QAD_STATE_KEYS, read_checkpoint
 
 from ..onnx import ONNXOptions, export_verified_onnx, prepare_fp32_model, restore_and_export_qad
 

@@ -1,6 +1,6 @@
 # QAD 量化与蒸馏策略说明
 
-本文档说明 `qad-toolkit` 中 `qad.py` 的量化粒度、校准方式、蒸馏损失设计与推荐调优路径，覆盖 `detect`、`obb`、`segment`、`pose` 和 `classify` 五类任务。五任务实测数据与消融结果见 [qad-tasks-report.md](qad-tasks-report.md)。
+本文档说明 `QADAlchemy`（`qad-alchemy`）中 `qad.py` 的量化粒度、校准方式、蒸馏损失设计与推荐调优路径，覆盖 `detect`、`obb`、`segment`、`pose` 和 `classify` 五类任务。五任务实测数据与消融结果见 [qad-tasks-report.md](qad-tasks-report.md)。
 
 ---
 
@@ -12,7 +12,7 @@
 2. **假量化微调（QAT / QAD）**：以 `AdamW` + 余弦退火（`cos_lr=True`、`amp=False`）微调，同步更新 EMA 与量化器 `amax` / DFL buffer。
 3. **验证与选优**：
    - 标准 QAT：按 Ultralytics 原生验证指标（mAP / Top-1）选出 `best.pt`。
-   - 蒸馏 QAD（`--distill`）：YOLO 任务额外执行 FP32 教师 vs 量化学生对齐评估（`core/qad/alignment/`），结合可选的逐类 logit 仿射校准（`--logit-calibration`）选出最优对齐权重并写入 `best_alignment.json`。
+   - 蒸馏 QAD（`--distill`）：YOLO 任务额外执行 FP32 教师 vs 量化学生对齐评估（`qad_alchemy/qad/alignment/`），结合可选的逐类 logit 仿射校准（`--logit-calibration`）选出最优对齐权重并写入 `best_alignment.json`。
 
 ---
 
@@ -90,7 +90,7 @@
 
 ## 五、推荐调优路径与命令示例
 
-### 5.1 内置默认超参对比（`core/utils/default.py`）
+### 5.1 内置默认超参对比（`qad_alchemy/utils/default.py`）
 
 | 参数 | 标准 QAT（无 `--distill`） | 蒸馏 QAD（有 `--distill`） | 说明 |
 | --- | --- | --- | --- |

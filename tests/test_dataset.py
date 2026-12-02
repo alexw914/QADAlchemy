@@ -4,7 +4,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from core.utils.validate import has_test_split
+from qad_alchemy.utils.validate import has_test_split
 
 
 class TestSplitTest(unittest.TestCase):

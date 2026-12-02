@@ -11,7 +11,7 @@ _TOOLKIT_ROOT = str(Path(__file__).resolve().parents[2])
 if _TOOLKIT_ROOT not in sys.path:
     sys.path.insert(0, _TOOLKIT_ROOT)
 
-from core.utils import WORKSPACE
+from qad_alchemy.utils import WORKSPACE
 
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp"}
 

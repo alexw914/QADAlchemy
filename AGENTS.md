@@ -1,18 +1,18 @@
-# qad-toolkit 仓库规范
+# QADAlchemy (`qad-alchemy`) 仓库规范
 
 适用于仓库自有源码、脚本、配置和文档。仓库覆盖图像分类和目标检测的 FP32 训练、量化感知训练与蒸馏，以及 ONNX 导出。
 
 ## 代码与配置
 
-- `train.py`、`qad.py`、`export.py` 负责命令行入口，训练和导出实现分别放在 `core/qad/` 和 `core/export/`，通用逻辑放在 `core/utils/`，数据集辅助工具放在 `tools/`。
-- QAD 和导出的任务实现分别放在 `core/qad/task/` 和 `core/export/task/`。QAD Trainer 集中放在 `core/qad/trainer/`。
+- `train.py`、`qad.py`、`export.py` 负责命令行入口，训练和导出实现分别放在 `qad_alchemy/qad/` 和 `qad_alchemy/export/`，通用逻辑放在 `qad_alchemy/utils/`，数据集辅助工具放在 `tools/`。
+- QAD 和导出的任务实现分别放在 `qad_alchemy/qad/task/` 和 `qad_alchemy/export/task/`。QAD Trainer 集中放在 `qad_alchemy/qad/trainer/`。
 - 修改 CLI 参数、默认值、任务支持或导出产物时，同步检查入口、`scripts/config/`、启动脚本和 README。保持已有调用方式和 checkpoint 的兼容性，计划中的兼容性变更需明确记录。
 - 对 Ultralytics 或 ModelOpt 内部接口的依赖集中在相关模块。修改这些接口的调用时，记录实际验证的依赖版本。涉及 checkpoint 字段时，同时检查写入、恢复和导出路径。
 - 保持改动聚焦，沿用项目已有 Python 与 Bash 风格。测试和运行配置通过参数指定数据、权重和输出目录，机器路径及凭据保留在本地环境。
 
 ## 测试与验证
 
-- 修改 Python 后执行 `python3 -m compileall -q train.py qad.py export.py core tools`。修改 Bash 后，对相关脚本逐个运行 `bash -n`。
+- 修改 Python 后执行 `python3 -m compileall -q train.py qad.py export.py qad_alchemy tools`。修改 Bash 后，对相关脚本逐个运行 `bash -n`。
 - 修改 CLI、启动脚本或配置时，对受影响的阶段和任务运行 `DRY_RUN=1 bash scripts/<阶段>.sh <任务>`。阶段为 `train`、`qad`、`export`，任务为 `detect`、`classify`。检查参数和值是否正确，并在依赖齐备时验证入口的 `--help` 和参数解析。
 - 修改训练、蒸馏、校准或分布式流程时，用小数据集跑通受影响任务，检查训练退出状态、指标和 checkpoint。修改多卡流程时增加至少双卡的验证。共用逻辑变化时覆盖检测和分类。
 - 修改 checkpoint 或导出时，用受影响任务的已有权重和新生成的权重验证恢复及导出。检查实际产物、输入输出形状和固定样本的输出误差。涉及量化导出时同时检查 ONNX 的 Q/DQ 结构。
@@ -25,7 +25,7 @@
 
 ### gpu4090 远程验证
 
-- 固定验证目录为 `/root/WorkSpace/GithubProjects/qad-toolkit`。验证前同步本次源码，保留远程 `.venv/`、数据和训练产物。环境使用仓库内 `.venv` 与 `requirements.txt`。
+- 固定验证目录为 `/root/WorkSpace/GithubProjects/QADAlchemy`。验证前同步本次源码，保留远程 `.venv/`、数据和训练产物。环境使用仓库内 `.venv` 与 `requirements.txt`。
 - 使用 Python 3.12 和 CUDA 12.8 的 PyTorch wheel。当前锁定 `torch==2.11.0+cu128`、`torchvision==0.26.0+cu128`。Ultralytics 使用 PyPI 的官方发行版。首次在验证目录中执行以下命令。
 
   ```bash

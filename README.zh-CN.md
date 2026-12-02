@@ -1,8 +1,8 @@
-# qad-toolkit
+# QADAlchemy
 
 [English](README.md) | 简体中文
 
-`qad-toolkit` 是基于 Ultralytics 与 NVIDIA ModelOpt 的视觉模型训练、量化感知蒸馏（QAD）与 ONNX 导出工具集，面向 TensorRT 部署。它将 FP32 训练、QAT/QAD 蒸馏微调、QDQ ONNX 导出以及精度/分布验证组织在统一工作流下。
+`QADAlchemy`（包名 `qad-alchemy`，导入名 `qad_alchemy`）是基于 Ultralytics 与 NVIDIA ModelOpt 的视觉模型训练、量化感知蒸馏（QAD）与 ONNX 导出工具集，面向 TensorRT 部署。它将 FP32 训练、QAT/QAD 蒸馏微调、QDQ ONNX 导出以及精度/分布验证组织在统一工作流下。
 
 ## 支持任务与格式
 
@@ -51,7 +51,7 @@ python3 tests/smoke_qad.py --device cpu --work-dir /tmp/qad-smoke
 | `train.py` / `qad-train` | 统一 FP32 训练入口 |
 | `qad.py` / `qad-finetune` | ModelOpt INT8/FP8 PTQ 校准、QAT/QAD 教师蒸馏与对齐选优入口 |
 | `export.py` / `qad-export` | 统一 FP32 / INT8 / FP8 QDQ ONNX 导出入口 |
-| `core/` | 核心实现：`core/qad/`（任务、对齐、Trainer）、`core/export/`（导出与检查）、`core/utils/`（配置与通用工具） |
+| `qad_alchemy/` | 核心包（`import qad_alchemy`）：`qad_alchemy/qad/`（任务、对齐、Trainer）、`qad_alchemy/export/`（导出与检查）、`qad_alchemy/utils/`（配置与通用工具） |
 | `config/models/` | 五类任务的模型结构 YAML 配置 |
 | `tools/dataset_analysis/` | 数据集分析、子集抽样与标注可视化脚本 |
 | `tools/hrt/` | TensorRT 验证配置模板、生成脚本与执行流水线 |

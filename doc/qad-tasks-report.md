@@ -1,6 +1,6 @@
 # 多任务 FP32 / INT8 QAD 量化蒸馏测试报告
 
-本报告记录 `qad-toolkit` 在 **5 类视觉任务（`detect`、`classify`、`obb`、`segment`、`pose`）** 上的 FP32 基线、ModelOpt INT8 全网量化蒸馏（`--strategy full`）结果，以及针对掉点/分布波动场景的消融优化实验。策略原理与超参说明见 [qad-strategy.md](qad-strategy.md)。
+本报告记录 `QADAlchemy`（`qad-alchemy`）在 **5 类视觉任务（`detect`、`classify`、`obb`、`segment`、`pose`）** 上的 FP32 基线、ModelOpt INT8 全网量化蒸馏（`--strategy full`）结果，以及针对掉点/分布波动场景的消融优化实验。策略原理与超参说明见 [qad-strategy.md](qad-strategy.md)。
 
 ---
 
@@ -38,7 +38,7 @@
   - `box_miss`：存在未匹配框（漏检/多检）或匹配框 `IoU < 0.90`；
   - `class_miss`：高重叠框类别翻转（分类任务为 Top-1 类别不一致）；
   - 任务专属：`obb` 为 `angle_miss`（`|Δθ| ≥ 5°`）；`segment` 为 `mask_miss`（`mask_iou < 0.90`）；`pose` 为 `kpt_miss`（实例关键点平均 L2 偏移 `≥ 5.0 px`）与 `oks_miss`（`OKS < 0.85`）。
-- **产物路径**：远程完整分箱 CSV、Miss 明细与 Top-10 可视化叠加图保存在 `gpu4090:/root/WorkSpace/GithubProjects/qad-toolkit/record/analysis_20261202/`；本报告引用曲线已同步至 [assets/score_distribution/](../assets/score_distribution/)。
+- **产物路径**：远程完整分箱 CSV、Miss 明细与 Top-10 可视化叠加图保存在 `gpu4090:/root/WorkSpace/GithubProjects/QADAlchemy/record/analysis_20261202/`；本报告引用曲线已同步至 [assets/score_distribution/](../assets/score_distribution/)。
 
 ---
 

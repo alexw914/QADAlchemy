@@ -1,6 +1,6 @@
 ---
 name: qad-validation
-description: 在 qad-toolkit 中通过子代理编排执行 FP32/INT8 QAD 模型的 ONNX 导出、HybridRT TensorRT 配置生成与推理验证、5 类任务精度一致性对比，以及 score 分布、错误案例和层敏感度分析。用户说“验证”“跑验证”“重新验证”“HRT 验证”“对比量化结果”或请求上述分析时使用。明确要求单元测试或代码检查时按对应任务执行。
+description: 在 QADAlchemy (qad-alchemy) 中通过子代理编排执行 FP32/INT8/FP8 QAD 模型的 ONNX 导出、HybridRT TensorRT 配置生成与推理验证、5 类任务精度一致性对比，以及 score 分布、错误案例和层敏感度分析。用户说“验证”“跑验证”“重新验证”“HRT 验证”“对比量化结果”或请求上述分析时使用。明确要求单元测试或代码检查时按对应任务执行。
 ---
 
 # QAD 模型验证（子代理编排 · TensorRT + HybridRT）

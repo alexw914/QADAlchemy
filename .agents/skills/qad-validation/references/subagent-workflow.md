@@ -29,12 +29,12 @@
 
 ```json
 {
-  "ScriptPath": "/abs/path/to/qad-toolkit/.agents/skills/qad-validation/scripts/validate_workflow.py",
+  "ScriptPath": "/abs/path/to/QADAlchemy/.agents/skills/qad-validation/scripts/validate_workflow.py",
   "Description": "Run QAD export, HybridRT TRT validation, and result analysis across tasks",
   "Args": {
     "batch_dir": "record/validation_20261202",
     "remote_host": "gpu4090",
-    "remote_workdir": "/root/WorkSpace/GithubProjects/qad-toolkit",
+    "remote_workdir": "/root/WorkSpace/GithubProjects/QADAlchemy",
     "python_bin": ".venv/bin/python",
     "trtexec": "trtexec",
     "hrt_validate": "/path/to/hrt-validate",

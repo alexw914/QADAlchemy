@@ -3,7 +3,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "qad-toolkit"
+name = "qad-alchemy"
 version = "0.1.0"
 description = "Ultralytics training, ModelOpt INT8 quantization and distillation, and ONNX export"
 readme = "README.md"
@@ -30,7 +30,7 @@ qad-export = "export:main"
 py-modules = ["train", "qad", "export"]
 
 [tool.setuptools.packages.find]
-include = ["core", "core.*"]
+include = ["qad_alchemy", "qad_alchemy.*"]
 namespaces = false
 
 [[tool.uv.index]]

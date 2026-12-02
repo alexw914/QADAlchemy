@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from core.checkpoint import read_checkpoint
+from qad_alchemy.checkpoint import read_checkpoint
 
 TASKS = ("detect", "classify", "obb", "segment", "pose")
 MODELS = {

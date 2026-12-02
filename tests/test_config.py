@@ -9,8 +9,8 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from qad_alchemy.utils.config import parse_stage_args
-from export import parse_args as parse_export_args
-from qad import parse_args as parse_qad_args
+from qad_alchemy.cli.export import parse_args as parse_export_args
+from qad_alchemy.cli.qad import parse_args as parse_qad_args
 
 
 class StageConfigTest(unittest.TestCase):
@@ -100,7 +100,7 @@ class StageConfigTest(unittest.TestCase):
             }))
             fake_ckpt = SimpleNamespace(is_quantized=False, task="classify")
             with patch("sys.argv", ["qad.py", "--config", str(preset), "--device", "cpu"]), \
-                 patch("qad.read_checkpoint", return_value=fake_ckpt):
+                 patch("qad_alchemy.cli.qad.read_checkpoint", return_value=fake_ckpt):
                 _, args, _ = parse_qad_args()
         self.assertEqual(args.quant_format, "fp8")
         self.assertIn("-fp8-full", args.name)
@@ -115,7 +115,7 @@ class StageConfigTest(unittest.TestCase):
                 (data_dir / split / "0").mkdir(parents=True)
             fake_ckpt = SimpleNamespace(is_quantized=False, task="classify")
             with patch("sys.argv", ["qad.py", "--weights", str(weights), "--data", str(data_dir), "--device", "cpu"]), \
-                 patch("qad.read_checkpoint", return_value=fake_ckpt):
+                 patch("qad_alchemy.cli.qad.read_checkpoint", return_value=fake_ckpt):
                 _, args, _ = parse_qad_args()
         self.assertEqual(args.quant_format, "int8")
         self.assertTrue(args.name.endswith("-qat-full"))

@@ -2,15 +2,15 @@
 
 ## 1. 导出 FP32 与 INT8 QDQ ONNX
 
-使用仓库入口 [export.py](../../../../export.py) 导出静态 `normal` 形式 ONNX（已解码、无 NMS，与 HybridRT `General*` 后处理匹配）：
+使用包 CLI（`python3 -m qad_alchemy.cli.export` / `qad-export`）或示例入口 [examples/export.py](../../../../examples/export.py) 导出静态 `normal` 形式 ONNX（已解码、无 NMS，与 HybridRT `General*` 后处理匹配）：
 
 ```bash
 # FP32 baseline
-python3 export.py --task <detect|obb|segment|pose|classify> \
+python3 examples/export.py --task <detect|obb|segment|pose|classify> \
   --weights <fp32.pt> --output <out>/model_fp32.onnx --imgsz <H>
 
 # INT8 / FP8 QAD (ModelOpt QDQ)
-python3 export.py --task <detect|obb|segment|pose|classify> \
+python3 examples/export.py --task <detect|obb|segment|pose|classify> \
   --weights <qad.pt> --output <out>/model_qdq.onnx --imgsz <H>
 ```
 

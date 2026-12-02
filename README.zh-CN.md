@@ -21,20 +21,23 @@
 环境要求：Python 3.12，按 [requirements.txt](requirements.txt) 安装依赖：
 
 ```bash
-pip install -r requirements.txt
+pip install -e .
 ```
 
-典型使用流程（从仓库根目录执行）：
+典型使用流程（通过安装后的 CLI 命令或 `examples/` 示例脚本调用）：
 
 ```bash
 # 1. FP32 训练
-python3 train.py --task detect --model config/models/yolov8s.yaml --data /path/to/data.yaml
+qad-train --task detect --model config/models/yolov8s.yaml --data /path/to/data.yaml
+# 或：python3 examples/train.py --task detect --model config/models/yolov8s.yaml --data /path/to/data.yaml
 
 # 2. Quantization-Aware Distillation（QAD）微调（--quant-format 默认 int8，可选 fp8；--strategy 可选 full|backbone|auto）
-python3 qad.py --weights runs/detect/<exp>/weights/best.pt --data /path/to/data.yaml --trust-checkpoint --distill
+qad-finetune --weights runs/detect/<exp>/weights/best.pt --data /path/to/data.yaml --trust-checkpoint --distill
+# 或：python3 examples/qad.py --weights runs/detect/<exp>/weights/best.pt --data /path/to/data.yaml --trust-checkpoint --distill
 
 # 3. 导出 ONNX（自动从权重识别任务、量化格式与量化粒度，默认输出 normal 格式）
-python3 export.py --weights runs/detect/<exp>-qad-full/weights/best.pt
+qad-export --weights runs/detect/<exp>-qad-full/weights/best.pt
+# 或：python3 examples/export.py --weights runs/detect/<exp>-qad-full/weights/best.pt
 ```
 
 单元测试与端到端冒烟测试：
@@ -48,10 +51,9 @@ python3 tests/smoke_qad.py --device cpu --work-dir /tmp/qad-smoke
 
 | 组件 / 目录 | 用途 |
 | --- | --- |
-| `train.py` / `qad-train` | 统一 FP32 训练入口 |
-| `qad.py` / `qad-finetune` | ModelOpt INT8/FP8 PTQ 校准、Quantization-Aware Distillation（QAD）教师蒸馏与对齐选优入口 |
-| `export.py` / `qad-export` | 统一 FP32 / INT8 / FP8 QDQ ONNX 导出入口 |
-| `qad_alchemy/` | 核心包（`import qad_alchemy`）：`qad_alchemy/qad/`（任务、对齐、Trainer）、`qad_alchemy/export/`（导出与检查）、`qad_alchemy/utils/`（配置与通用工具） |
+| `qad_alchemy/` | 核心包（`import qad_alchemy`）：`qad_alchemy/cli/`（CLI 入口）、`qad_alchemy/qad/`（任务、对齐、Trainer）、`qad_alchemy/export/`（导出与检查）、`qad_alchemy/utils/`（配置与通用工具） |
+| `examples/` | 示例脚本（`train.py`、`qad.py`、`export.py`），演示按包调用方式 |
+| `qad-train` / `qad-finetune` / `qad-export` | 安装包后提供的命令行入口（对应 `qad_alchemy.cli.{train,qad,export}:main`） |
 | `config/models/` | 五类任务的模型结构 YAML 配置 |
 | `tools/dataset_analysis/` | 数据集分析、子集抽样与标注可视化脚本 |
 | `tools/hrt/` | TensorRT 验证配置模板、生成脚本与执行流水线 |

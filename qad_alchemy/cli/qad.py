@@ -1,11 +1,10 @@
-"""Calibrate and fine-tune an Ultralytics model with ModelOpt INT8/FP8 QAT (optionally with distillation)."""
+"""Calibrate and fine-tune an Ultralytics model with ModelOpt INT8/FP8 QAD (optionally with distillation)."""
 
 import argparse
 import sys
 from pathlib import Path
 
 from qad_alchemy.checkpoint import read_checkpoint
-from qad_alchemy.utils.config import parse_stage_args
 from qad_alchemy.qad import QAD_RUNNERS, dispatch_qad_main, run_training
 from qad_alchemy.utils import (
     QAD_DEFAULTS,
@@ -22,6 +21,7 @@ from qad_alchemy.utils import (
     resolve_task_project,
     validate_dataset,
 )
+from qad_alchemy.utils.config import parse_stage_args
 
 
 def parse_args():

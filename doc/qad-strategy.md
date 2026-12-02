@@ -112,14 +112,14 @@
 
 ```bash
 # 1. 目标检测 QAD 基线（全网 INT8）
-.venv/bin/python qad.py \
+.venv/bin/python examples/qad.py \
   --data dataset/VOC0712/data.yaml \
   --weights runs/detect/VOC0712-yolov8s2/weights/best.pt \
   --trust-checkpoint --distill \
   --strategy full --epochs 10 --batch 16 --imgsz 1280 --device 0,1
 
 # 2. 目标检测 score 分布优化（MSE 校准 + 强化中段分类蒸馏）
-.venv/bin/python qad.py \
+.venv/bin/python examples/qad.py \
   --data dataset/VOC0712/data.yaml \
   --weights runs/detect/VOC0712-yolov8s2/weights/best.pt \
   --trust-checkpoint --distill \
@@ -127,24 +127,24 @@
   --epochs 15 --batch 16 --imgsz 1280 --device 0,1
 
 # 3. Pose 关键点 QAD（推荐 backbone，或 auto 混合精度）
-.venv/bin/python qad.py \
+.venv/bin/python examples/qad.py \
   --data dataset/hand-keypoints/data.yaml \
   --weights runs/pose/hand-keypoints-yolov8s-pose/weights/best.pt \
   --trust-checkpoint --distill \
   --strategy backbone --epochs 10 --batch 32 --device 0,1
 
 # 4. 图像分类 QAD（默认 INT8，可省略 --quant-format）
-python3 qad.py \
+python3 examples/qad.py \
   --data dataset/food-101 \
   --weights runs/classify/food-101-resnet18/weights/best.pt \
   --trust-checkpoint --distill \
   --strategy full --epochs 10 --batch 64 --device 0,1
 
 # 5. FP8 QAD 蒸馏与自动导出（export.py 自动识别 fp8 与对应粒度）
-python3 qad.py \
+python3 examples/qad.py \
   --data dataset/VOC0712/data.yaml \
   --weights runs/detect/VOC0712-yolov8s2/weights/best.pt \
   --trust-checkpoint --distill \
   --quant-format fp8 --strategy full --epochs 10 --batch 16 --imgsz 1280 --device 0,1
-python3 export.py --weights runs/detect/VOC0712-yolov8s2-qad-fp8-full/weights/best.pt
+python3 examples/export.py --weights runs/detect/VOC0712-yolov8s2-qad-fp8-full/weights/best.pt
 ```

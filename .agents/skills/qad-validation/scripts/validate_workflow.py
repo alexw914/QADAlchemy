@@ -78,7 +78,7 @@ def _export_prompt(entry: dict) -> str:
         f"Export FP32/QDQ ONNX and generate HybridRT TRT configs for {mid}.\n"
         f"{exec_env}, read `.agents/skills/qad-validation/references/export-and-config.md` and run:\n"
         f"1. Export FP32 ONNX from `{entry['fp32_weights']}` and QDQ ONNX from `{entry['qad_weights']}` "
-        f"via `{python_bin} export.py --task {entry['task']} --imgsz {entry.get('imgsz', 640)}` "
+        f"via `{python_bin} examples/export.py --task {entry['task']} --imgsz {entry.get('imgsz', 640)}` "
         f"into `{batch_dir}/{mid}/onnx/` (reuse existing files only if explicitly valid).\n"
         f"2. Write/update `{batch_dir}/{mid}/manifest.json` from entry `{json.dumps(entry, ensure_ascii=False)}` "
         f"with `fp32_engine`=`{batch_dir}/{mid}/engines/{mid}_fp32.engine` and "

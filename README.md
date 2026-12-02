@@ -21,20 +21,23 @@ Strategy details and 5-task benchmark results are available in [qad-strategy.md]
 Requirements: Python 3.12 (see [requirements.txt](requirements.txt)).
 
 ```bash
-pip install -r requirements.txt
+pip install -e .
 ```
 
-Typical workflow from the repository root:
+Typical workflow (via installed CLI entrypoints or `examples/` scripts):
 
 ```bash
 # 1. FP32 training
-python3 train.py --task detect --model config/models/yolov8s.yaml --data /path/to/data.yaml
+qad-train --task detect --model config/models/yolov8s.yaml --data /path/to/data.yaml
+# or: python3 examples/train.py --task detect --model config/models/yolov8s.yaml --data /path/to/data.yaml
 
 # 2. Quantization-Aware Distillation (QAD) (--quant-format defaults to int8; supports fp8 and --strategy full|backbone|auto)
-python3 qad.py --weights runs/detect/<exp>/weights/best.pt --data /path/to/data.yaml --trust-checkpoint --distill
+qad-finetune --weights runs/detect/<exp>/weights/best.pt --data /path/to/data.yaml --trust-checkpoint --distill
+# or: python3 examples/qad.py --weights runs/detect/<exp>/weights/best.pt --data /path/to/data.yaml --trust-checkpoint --distill
 
 # 3. Export ONNX (auto-detects task, quant format, and layer granularity from checkpoint)
-python3 export.py --weights runs/detect/<exp>-qad-full/weights/best.pt
+qad-export --weights runs/detect/<exp>-qad-full/weights/best.pt
+# or: python3 examples/export.py --weights runs/detect/<exp>-qad-full/weights/best.pt
 ```
 
 Unit tests and end-to-end smoke check:
@@ -48,10 +51,9 @@ python3 tests/smoke_qad.py --device cpu --work-dir /tmp/qad-smoke
 
 | Component / Path | Purpose |
 | --- | --- |
-| `train.py` / `qad-train` | Unified FP32 training CLI |
-| `qad.py` / `qad-finetune` | ModelOpt INT8/FP8 PTQ calibration, Quantization-Aware Distillation (QAD), and alignment selection |
-| `export.py` / `qad-export` | Unified FP32 and INT8/FP8 QDQ ONNX export CLI |
-| `qad_alchemy/` | Core package (`import qad_alchemy`): `qad_alchemy/qad/` (tasks, alignment, trainers), `qad_alchemy/export/` (ONNX export & checks), `qad_alchemy/utils/` (config & helpers) |
+| `qad_alchemy/` | Core package (`import qad_alchemy`): `qad_alchemy/cli/` (CLI entrypoints), `qad_alchemy/qad/` (tasks, alignment, trainers), `qad_alchemy/export/` (ONNX export & checks), `qad_alchemy/utils/` (config & helpers) |
+| `examples/` | Runnable example scripts (`train.py`, `qad.py`, `export.py`) demonstrating package usage |
+| `qad-train` / `qad-finetune` / `qad-export` | Console scripts installed by `pip install .` (mapping to `qad_alchemy.cli.{train,qad,export}:main`) |
 | `config/models/` | Model architecture YAML configs across all five tasks |
 | `tools/dataset_analysis/` | Dataset statistics, subset selection, and label visualization |
 | `tools/hrt/` | TensorRT engine validation config template, generator, and runner |

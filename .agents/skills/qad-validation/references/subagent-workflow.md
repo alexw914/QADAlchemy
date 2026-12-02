@@ -6,7 +6,7 @@
 
 | 角色 | 职责范围 | 并发与工具要求 |
 |---|---|---|
-| `export-and-config` | 执行 `export.py` 导出 FP32/QDQ ONNX，检查 Q/DQ 节点，生成 manifest 与 HybridRT 配置（`generate_model_configs.py`），校验 `hrtc.cpp` 契约 | 可按模型并行；需 `EnableWriteTools=true`（或 `TypeName="self"`） |
+| `export-and-config` | 执行 `examples/export.py`（或 `qad-export`）导出 FP32/QDQ ONNX，检查 Q/DQ 节点，生成 manifest 与 HybridRT 配置（`generate_model_configs.py`），校验 `hrtc.cpp` 契约 | 可按模型并行；需 `EnableWriteTools=true`（或 `TypeName="self"`） |
 | `trt-hrt-runner` | 执行 `DRY_RUN=1` 预检并运行 `tools/hrt/run_hrt_validation.sh` 完成 `trtexec` engine 构建、`hrt-validate` 推理与基础对比 | **同机同卡必须串行**（或显式绑定不同 `CUDA_VISIBLE_DEVICES`）；需 `EnableWriteTools=true` |
 | `quant-analyst` | 运行 `compare_*_results.py`、`plot_score_distribution.py`、`analyze_quant_results.py`、`analyze_layer_sensitivity.py`，提炼精度差异与敏感层定位 | 可按任务完全并行；需 `EnableWriteTools=true`（写产物到 `record/`） |
 | `validation-auditor` | 仅做配置/日志/产物核对与静态代码检查，不改动文件 | 可直接用内置 `research`（只读） |

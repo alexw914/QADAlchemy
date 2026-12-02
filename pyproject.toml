@@ -22,12 +22,9 @@ dependencies = [
 ]
 
 [project.scripts]
-qad-train = "train:main"
-qad-finetune = "qad:main"
-qad-export = "export:main"
-
-[tool.setuptools]
-py-modules = ["train", "qad", "export"]
+qad-train = "qad_alchemy.cli.train:main"
+qad-finetune = "qad_alchemy.cli.qad:main"
+qad-export = "qad_alchemy.cli.export:main"
 
 [tool.setuptools.packages.find]
 include = ["qad_alchemy", "qad_alchemy.*"]

@@ -100,7 +100,7 @@ def main():
     for task in args.task or TASKS:
         model = ROOT / "config" / "models" / MODELS[task]
         project = directory / "runs"
-        run("train.py", *common, "--data", datasets[task], "--task", task, "--model", model,
+        run("examples/train.py", *common, "--data", datasets[task], "--task", task, "--model", model,
             "--project", project, "--name", "fp32", "--no-amp")
         metrics = project / task / "fp32" / "test" / "metrics.json"
         if json.loads(metrics.read_text())["split"] != "test":
@@ -112,7 +112,7 @@ def main():
             qad_opts.extend(["--score-batches", 1])
         if task != "classify":
             qad_opts.extend(["--align-batches", 1])
-        run("qad.py", *common, "--data", datasets[task], "--weights", fp32, "--trust-checkpoint",
+        run("examples/qad.py", *common, "--data", datasets[task], "--weights", fp32, "--trust-checkpoint",
             "--project", project, "--name", "qad", *qad_opts)
         weights = project / task / "qad" / "weights" / "best.pt"
         moved = directory / f"{task}-relocated.pt"
@@ -122,12 +122,12 @@ def main():
             raise RuntimeError(
                 f"invalid QAD checkpoint metadata for {task}: task={ckpt.task!r}, format={ckpt.quant_format!r}"
             )
-        run("export.py", "--weights", moved)
+        run("examples/export.py", "--weights", moved)
         verify_outputs(moved, layout="normal", quant_format=args.quant_format)
         if task != "classify":
-            run("export.py", "--weights", moved, "--format", "raw")
+            run("examples/export.py", "--weights", moved, "--format", "raw")
             verify_outputs(moved, layout="raw", quant_format=args.quant_format)
-            run("export.py", "--weights", fp32, "--trust-checkpoint", "--imgsz", 64)
+            run("examples/export.py", "--weights", fp32, "--trust-checkpoint", "--imgsz", 64)
 
 
 if __name__ == "__main__":

@@ -15,7 +15,6 @@ from pathlib import Path
 from typing import Any
 
 from yolo_io import (
-    WORKSPACE,
     box_iou,
     greedy_match_boxes,
     label_path,
@@ -27,8 +26,9 @@ from yolo_io import (
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data", type=Path, default=WORKSPACE / "dataset/packageblock_all/data.yaml")
-    parser.add_argument("--weights", type=Path, default=WORKSPACE / "runs/packageblock_all-yolov8s/weights/best.pt")
+    parser.add_argument("--data", type=Path, required=True, help="Dataset YAML path")
+    parser.add_argument("--weights", type=Path, required=True, help="Trained FP32 .pt weights")
+    parser.add_argument("--output", type=Path, required=True, help="Output analysis directory")
     parser.add_argument("--split", choices=("train", "val", "test"), default="train")
     parser.add_argument("--imgsz", type=int, default=1280)
     parser.add_argument("--conf", type=float, default=0.25, help="Minimum prediction confidence for review")
@@ -47,7 +47,6 @@ def parse_args() -> argparse.Namespace:
         "--preview-max-side", type=int, default=1280,
         help="Downscale review previews to this maximum side to reduce storage",
     )
-    parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     if not args.data.is_file() or not args.weights.is_file():
         parser.error("--data and --weights must point to existing files")
@@ -135,7 +134,7 @@ def main() -> None:
     if not paths:
         raise ValueError(f"no images found for split {args.split!r}")
 
-    output = args.output or WORKSPACE / "runs" / "dataset_analysis" / f"{args.data.parent.name}-{args.weights.stem}-{args.split}"
+    output = args.output.resolve()
     output = output.resolve()
     output.mkdir(parents=True, exist_ok=True)
 

@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-_TOOLKIT_ROOT = str(Path(__file__).resolve().parent.parent)
+_TOOLKIT_ROOT = str(Path(__file__).resolve().parents[2])
 if _TOOLKIT_ROOT not in sys.path:
     sys.path.insert(0, _TOOLKIT_ROOT)
 

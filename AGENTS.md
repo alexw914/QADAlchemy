@@ -19,6 +19,10 @@
 - 回归用例放在 `tests/`，优先使用小型构造数据。需要 GPU、模型或数据集的验证记录实际命令、依赖版本和结果。缺少条件时说明哪条链路未验证及原因。语法检查与 dry run 只覆盖各自检查的部分。
 - macOS 本机使用 `uv sync --python 3.12` 安装依赖，用 `uv run python tests/smoke_qad.py --device cpu --work-dir <新的输出目录>` 验证检测和分类链路。
 
+### QAD 验证入口
+
+在本仓库，单说“验证”“跑验证”“重新验证”“HRT 验证”，或请求导出 FP32/INT8 ONNX、生成 HybridRT 配置、对比 5 类任务量化结果、分析 score 分布、错误案例或层敏感度时，读取 `.agents/skills/qad-validation/SKILL.md` 并执行对应阶段。明确要求单元测试或代码检查时按指定范围执行。
+
 ### gpu4090 远程验证
 
 - 固定验证目录为 `/root/WorkSpace/GithubProjects/qad-toolkit`。验证前同步本次源码，保留远程 `.venv/`、数据和训练产物。环境使用仓库内 `.venv` 与 `requirements.txt`。

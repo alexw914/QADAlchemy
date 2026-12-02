@@ -1,6 +1,6 @@
-"""Dataset inspection, selection, visualization, and YOLO I/O helpers."""
+"""Dataset analysis, HybridRT verification, and result comparison tools."""
 
-from .yolo_io import (
+from .dataset_analysis.yolo_io import (
     IMAGE_SUFFIXES,
     WORKSPACE,
     box_iou,

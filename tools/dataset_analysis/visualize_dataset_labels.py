@@ -6,14 +6,14 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from yolo_io import IMAGE_SUFFIXES, WORKSPACE, load_dataset_yaml, read_yolo_labels
+from yolo_io import IMAGE_SUFFIXES, load_dataset_yaml, read_yolo_labels
 
 
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data", type=Path, default=WORKSPACE / "dataset/packageblock/data.yaml")
-    parser.add_argument("--output", type=Path, default=WORKSPACE / "runs/dataset_visualization/packageblock")
-    parser.add_argument("--splits", nargs="+", choices=("val", "test"), default=["val", "test"])
+    parser.add_argument("--data", type=Path, required=True, help="Dataset YAML path")
+    parser.add_argument("--output", type=Path, required=True, help="Output visualization directory")
+    parser.add_argument("--splits", nargs="+", choices=("train", "val", "test"), default=["val"])
     parser.add_argument("--max-side", type=int, default=1280)
     parser.add_argument("--quality", type=int, default=88)
     args = parser.parse_args()

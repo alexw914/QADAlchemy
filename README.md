@@ -13,7 +13,8 @@
 | `config/models/` | 模型结构 YAML |
 | `dataset/` | 数据集入口，支持指向外部数据目录的软链接 |
 | `runs/<task>/` | 默认训练与量化输出目录（按 `detect`/`classify`/`obb`/`segment`/`pose` 划分） |
-| `tools/`、`record/` | 数据集分析/可视化工具与实验记录 |
+| `tools/` | 工具集：`dataset_analysis/`（数据集分析与可视化）、`verify_results/`（HybridRT 指标/score 分布/miss 样例/敏感层分析）、`hrt/`（HybridRT TensorRT 配置生成与推理验证） |
+| `doc/`、`assets/`、`record/` | 策略/测试报告文档、报告图示资源与本地实验记录 |
 
 ## 安装
 

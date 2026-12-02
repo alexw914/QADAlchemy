@@ -1,0 +1,35 @@
+{
+  "name": "__ALGO_NAME__",
+  "version": "1.0.0",
+  "algos": [
+    {
+      "name": "__ALGO_NAME__",
+      "config": {
+        "preprocess": {
+          "device": "auto",
+          "interpolation_mode": "linear",
+          "resize_type": "letter_box",
+          "dst_image_format": "planar_rgb",
+          "normalize_type": "full",
+          "mean": [0, 0, 0],
+          "std": [255, 255, 255],
+          "pad_value": 114
+        },
+        "engine": {
+          "engine_type": "trt",
+          "config": {
+            "plugin_libraries": [],
+            "input_shapes": {}
+          },
+          "data": "__TRT_ENGINE_PATH__"
+        },
+        "postprocess": {
+          "type": "__POSTPROCESS_TYPE__",
+          "class_num": 0,
+          "confidence_threshold": [0.001],
+          "iou_threshold": [0.45]
+        }
+      }
+    }
+  ]
+}

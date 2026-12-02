@@ -11,7 +11,6 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from yolo_io import (
-    WORKSPACE,
     greedy_match_boxes,
     label_path,
     load_dataset_yaml,
@@ -19,17 +18,12 @@ from yolo_io import (
     resolve_split_images,
 )
 
-DEFAULT_DATASETS = [
-    WORKSPACE / "dataset/packageblock_all/data.yaml",
-    WORKSPACE / "dataset/packageblock_linping/data.yaml",
-]
-
 
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--datasets", nargs="+", type=Path, default=DEFAULT_DATASETS)
-    parser.add_argument("--weights", type=Path, default=WORKSPACE / "runs/packageblock_all-yolov8s/weights/best.pt")
-    parser.add_argument("--output", type=Path, default=WORKSPACE / "dataset/packageblock")
+    parser.add_argument("--datasets", nargs="+", type=Path, required=True, help="One or more dataset YAML paths")
+    parser.add_argument("--weights", type=Path, required=True, help="Trained FP32 .pt weights for ranking")
+    parser.add_argument("--output", type=Path, required=True, help="Output directory for selected dataset")
     parser.add_argument("--imgsz", type=int, default=1280)
     parser.add_argument("--device", default="0")
     parser.add_argument("--batch", type=int, default=16)
@@ -38,8 +32,8 @@ def parse_args():
     parser.add_argument("--val-fraction", type=float, default=0.1)
     parser.add_argument("--test-fraction", type=float, default=0.1)
     parser.add_argument(
-        "--known-train", action="append", default=["packageblock_all:train"],
-        help="Dataset:split that trained this ranking model.",
+        "--known-train", action="append", default=[],
+        help="Optional dataset:split that trained this ranking model (repeatable).",
     )
     args = parser.parse_args()
     if not args.weights.is_file():

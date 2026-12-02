@@ -11,7 +11,8 @@ dist/
 .vscode/
 runs/
 dataset/
-/record/
+record/
+/scripts/
 *.pt
 *.pth
 *.onnx

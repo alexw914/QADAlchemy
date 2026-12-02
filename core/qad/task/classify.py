@@ -69,7 +69,8 @@ def setup_classify_distillation(trainer, args):
 
     student.criterion = loss_with_distillation
     LOGGER.info(
-        f"Distilling classifier from FP32 teacher {args.weights}: task={args.task_weight:g}, "
+        f"Distilling classifier from FP32 teacher {args.weights}: fmt={getattr(args, 'quant_format', 'int8')}, "
+        f"task={args.task_weight:g}, "
         f"kd_cls={args.kd_cls:g}, kd_feat={args.kd_feat:g}, T={temperature:g}, "
         f"calib={args.calib_method}, bn={args.bn}, lr0={args.lr0:g}, lrf={args.lrf:g}, "
         f"warmup_epochs={args.warmup_epochs:g}, strong_aug={args.keep_strong_aug}"

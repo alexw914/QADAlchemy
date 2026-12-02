@@ -86,7 +86,8 @@ def setup_yolo_distillation(trainer, args, *, extra_name, extra_kd_fn):
 
     student.criterion = loss_with_distillation
     LOGGER.info(
-        f"Distilling {args.task} model from FP32 teacher {args.weights}: task={args.task_weight:g}, "
+        f"Distilling {args.task} model from FP32 teacher {args.weights}: fmt={getattr(args, 'quant_format', 'int8')}, "
+        f"task={args.task_weight:g}, "
         f"kd_cls={args.kd_cls:g}, kd_dfl={args.kd_dfl:g}, kd_feat={args.kd_feat:g}, "
         f"{extra_name}={args.kd_task:g}, gamma={args.kd_gamma:g}, calib={args.calib_method}, "
         f"bn={args.bn}, lr0={args.lr0:g}, lrf={args.lrf:g}, warmup_epochs={args.warmup_epochs:g}"

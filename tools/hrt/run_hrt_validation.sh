@@ -21,11 +21,12 @@ Usage:
     --images /path/to/val/images \
     --output-dir /path/to/output \
     [--gt /path/to/ground_truth.json] \
+    [--quant-format {int8|fp8}] \
     [--name model_id]
 EOF
 }
 
-TASK="" FP32_ONNX="" QDQ_ONNX="" FP32_CFG="" QDQ_CFG="" IMAGES="" OUT_DIR="" GT="" NAME="model"
+TASK="" FP32_ONNX="" QDQ_ONNX="" FP32_CFG="" QDQ_CFG="" IMAGES="" OUT_DIR="" GT="" QUANT_FORMAT="int8" NAME="model"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --task) TASK="$2"; shift 2 ;;
@@ -36,11 +37,18 @@ while [[ $# -gt 0 ]]; do
     --images) IMAGES="$2"; shift 2 ;;
     --output-dir) OUT_DIR="$2"; shift 2 ;;
     --gt) GT="$2"; shift 2 ;;
+    --quant-format) QUANT_FORMAT="$2"; shift 2 ;;
     --name) NAME="$2"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown argument: $1" >&2; usage; exit 2 ;;
   esac
 done
+
+case "$QUANT_FORMAT" in
+  int8) TRT_QUANT_FLAG="--int8" ;;
+  fp8) TRT_QUANT_FLAG="--fp8" ;;
+  *) echo "Unsupported --quant-format: $QUANT_FORMAT" >&2; exit 2 ;;
+esac
 
 if [[ -z "$TASK" || -z "$FP32_ONNX" || -z "$QDQ_ONNX" || -z "$FP32_CFG" || -z "$QDQ_CFG" || -z "$IMAGES" || -z "$OUT_DIR" ]]; then
   usage >&2
@@ -72,9 +80,9 @@ if [[ "$DRY_RUN" != "1" ]]; then
   mkdir -p "$OUT_DIR/engines" "$OUT_DIR/predictions" "$OUT_DIR/comparisons"
 fi
 
-# 1. Build TensorRT engines (FP32 and INT8 QDQ)
+# 1. Build TensorRT engines (FP32 and quantized QDQ)
 run_cmd "$TRTEXEC" --onnx="$FP32_ONNX" --saveEngine="$OUT_DIR/engines/${NAME}_fp32.engine"
-run_cmd "$TRTEXEC" --onnx="$QDQ_ONNX" --int8 --saveEngine="$OUT_DIR/engines/${NAME}_qdq.engine"
+run_cmd "$TRTEXEC" --onnx="$QDQ_ONNX" "$TRT_QUANT_FLAG" --saveEngine="$OUT_DIR/engines/${NAME}_qdq.engine"
 
 # 2. Run HybridRT inference (trt backend)
 FP32_PRED="$OUT_DIR/predictions/${NAME}_fp32_trt.json"

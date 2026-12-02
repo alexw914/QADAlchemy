@@ -30,11 +30,12 @@ bash tools/hrt/run_hrt_validation.sh \
   --images <val_images_dir> \
   --output-dir record/<batch>/<id> \
   --name <id> \
+  [--quant-format <int8|fp8>] \
   [--gt <ground_truth.json>]
 ```
 
 脚本按顺序执行 3 步：
-1. `trtexec` 构建 FP32 engine 与 `--int8` QDQ engine（输出至 `<output-dir>/engines/`，注意与配置文件内 `engine.data` 路径对应）。
+1. `trtexec` 构建 FP32 engine 与量化（默认 `--int8`，`--quant-format fp8` 时传 `--fp8`）QDQ engine（输出至 `<output-dir>/engines/`，注意与配置文件内 `engine.data` 路径对应）。
 2. `hrt-validate --model <cfg> --name <id>_{fp32|qdq} --engine trt --input <images> --output <pred.json> --preprocess-num 1 --engine-num 1 --postprocess-num 1`。
 3. 调用对应任务的 `tools/verify_results/compare_*_results.py` 输出对比 JSON；非分类任务同时调用 `plot_score_distribution.py` 绘制分数分布。
 

@@ -4,6 +4,8 @@ from .common import reserve_run_dir
 from .default import (
     QAD_DEFAULTS,
     QAD_MODE_DEFAULTS,
+    QUANT_FORMAT_CONFIGS,
+    SUPPORTED_QUANT_FORMATS,
     SUPPORTED_TASKS,
     TASK_IMGSZ,
     TRAIN_DEFAULTS,
@@ -26,6 +28,8 @@ from .validate import (
 __all__ = [
     "QAD_DEFAULTS",
     "QAD_MODE_DEFAULTS",
+    "QUANT_FORMAT_CONFIGS",
+    "SUPPORTED_QUANT_FORMATS",
     "SUPPORTED_TASKS",
     "TASK_IMGSZ",
     "TRAIN_DEFAULTS",

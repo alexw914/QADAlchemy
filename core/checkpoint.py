@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from pickle import UnpicklingError
 
-from core.utils import TASK_IMGSZ, infer_task_from_weights, parse_imgsz
+from core.utils import QUANT_FORMAT_CONFIGS, TASK_IMGSZ, infer_task_from_weights, parse_imgsz
 
 QAD_SCHEMA_VERSION = 1
 QAD_STATE_KEYS = {"modelopt_state", "model_state_dict"}
@@ -17,6 +17,16 @@ class Checkpoint:
     is_quantized: bool
     payload: dict
     imgsz: tuple[int, int] | None = None
+    quant_format: str | None = None
+
+
+def checkpoint_quant_format(payload):
+    """Resolve the recorded ModelOpt quantization format, defaulting legacy checkpoints to int8."""
+    quantization = payload.get("quantization") if isinstance(payload, Mapping) else None
+    quant_format = quantization.get("quant_format", "int8") if isinstance(quantization, Mapping) else "int8"
+    if quant_format not in QUANT_FORMAT_CONFIGS:
+        raise ValueError(f"unsupported QAD quantization format: {quant_format!r}")
+    return quant_format
 
 
 def _legacy_task(payload, weights, task):
@@ -85,4 +95,5 @@ def read_checkpoint(weights, *, task=None, trust_checkpoint=False, task_override
         raise ValueError(f"unsupported checkpoint task: {task_name!r}")
     if task is not None and task_name != task:
         raise ValueError(f"checkpoint task is {task_name!r}, expected {task!r}")
-    return Checkpoint(task_name, is_quantized, payload, imgsz)
+    quant_format = checkpoint_quant_format(payload) if is_quantized else None
+    return Checkpoint(task_name, is_quantized, payload, imgsz, quant_format)

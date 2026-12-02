@@ -1,4 +1,4 @@
-"""Calibrate and fine-tune an Ultralytics model with ModelOpt INT8 QAT (optionally with distillation)."""
+"""Calibrate and fine-tune an Ultralytics model with ModelOpt INT8/FP8 QAT (optionally with distillation)."""
 
 import argparse
 import sys
@@ -10,6 +10,7 @@ from core.qad import QAD_RUNNERS, dispatch_qad_main, run_training
 from core.utils import (
     QAD_DEFAULTS,
     QAD_MODE_DEFAULTS,
+    SUPPORTED_QUANT_FORMATS,
     TASK_IMGSZ,
     WORKSPACE,
     nonnegative_float,
@@ -59,6 +60,7 @@ def parse_args():
     defaults.add_argument("--patience", type=nonnegative_int)
     defaults.add_argument("--warmup-epochs", type=nonnegative_float)
     defaults.add_argument("--strategy", choices=("full", "backbone", "auto"))
+    defaults.add_argument("--quant-format", choices=SUPPORTED_QUANT_FORMATS, help="ModelOpt quantization format")
     defaults.add_argument("--effective-bits", type=float, help="Auto strategy bit budget")
     defaults.add_argument("--score-batches", type=positive_int, help="Auto strategy scoring batches")
 
@@ -113,7 +115,8 @@ def parse_args():
     if args.name is None:
         parent = args.weights.parent
         run_name = parent.parent.name if parent.name == "weights" else parent.name
-        args.name = f"{run_name}-{'qad' if args.distill else 'qat'}-{args.strategy}"
+        fmt_suffix = f"-{args.quant_format}" if args.quant_format != "int8" else ""
+        args.name = f"{run_name}-{'qad' if args.distill else 'qat'}{fmt_suffix}-{args.strategy}"
     args.exist_ok = False
     del args.config
     return parser, args, devices

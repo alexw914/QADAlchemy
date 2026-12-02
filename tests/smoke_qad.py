@@ -65,16 +65,20 @@ def make_fixture(directory):
     return datasets
 
 
-def verify_outputs(prefix, layout="normal"):
+def verify_outputs(prefix, layout="normal", quant_format="int8"):
     import onnx
 
     suffix = "" if layout == "normal" else f".{layout}"
     if prefix.with_suffix(f".fp32{suffix}.onnx").exists():
         raise RuntimeError(f"unexpected FP32 artifact for {prefix.name}")
-    model = onnx.load(prefix.with_suffix(f".int8{suffix}.onnx"))
+    model = onnx.load(prefix.with_suffix(f".{quant_format}{suffix}.onnx"))
     onnx.checker.check_model(model, full_check=True)
-    if not {"QuantizeLinear", "DequantizeLinear"} <= {node.op_type for node in model.graph.node}:
-        raise RuntimeError(f"missing Q/DQ operators for {prefix.name} ({layout})")
+    expected_ops = {
+        "int8": {"QuantizeLinear", "DequantizeLinear"},
+        "fp8": {"TRT_FP8QuantizeLinear", "TRT_FP8DequantizeLinear"},
+    }[quant_format]
+    if not expected_ops <= {node.op_type for node in model.graph.node}:
+        raise RuntimeError(f"missing {quant_format} Q/DQ operators for {prefix.name} ({layout})")
 
 
 def main():
@@ -83,6 +87,7 @@ def main():
     parser.add_argument("--work-dir", required=True, type=Path, help="A new directory for images and outputs")
     parser.add_argument("--task", choices=TASKS, action="append")
     parser.add_argument("--strategy", choices=("full", "backbone", "auto"), default="full")
+    parser.add_argument("--quant-format", choices=("int8", "fp8"), default="int8")
     args = parser.parse_args()
     directory = args.work_dir.resolve()
     directory.mkdir(parents=True)
@@ -102,7 +107,7 @@ def main():
             raise RuntimeError(f"missing test-split metrics for {task}")
         fp32 = directory / f"{task}-fp32-renamed.pt"
         shutil.copyfile(project / task / "fp32" / "weights" / "best.pt", fp32)
-        qad_opts = ["--strategy", args.strategy, "--calib-batches", 1, "--distill"]
+        qad_opts = ["--strategy", args.strategy, "--quant-format", args.quant_format, "--calib-batches", 1, "--distill"]
         if args.strategy == "auto":
             qad_opts.extend(["--score-batches", 1])
         if task != "classify":
@@ -113,13 +118,15 @@ def main():
         moved = directory / f"{task}-relocated.pt"
         weights.rename(moved)
         ckpt = read_checkpoint(moved)
-        if not ckpt.is_quantized or ckpt.task != task:
-            raise RuntimeError(f"invalid QAD checkpoint metadata for {task}: {ckpt.task!r}")
+        if not ckpt.is_quantized or ckpt.task != task or ckpt.quant_format != args.quant_format:
+            raise RuntimeError(
+                f"invalid QAD checkpoint metadata for {task}: task={ckpt.task!r}, format={ckpt.quant_format!r}"
+            )
         run("export.py", "--weights", moved)
-        verify_outputs(moved, layout="normal")
+        verify_outputs(moved, layout="normal", quant_format=args.quant_format)
         if task != "classify":
             run("export.py", "--weights", moved, "--format", "raw")
-            verify_outputs(moved, layout="raw")
+            verify_outputs(moved, layout="raw", quant_format=args.quant_format)
             run("export.py", "--weights", fp32, "--trust-checkpoint", "--imgsz", 64)
 
 

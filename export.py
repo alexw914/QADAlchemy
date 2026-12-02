@@ -1,4 +1,4 @@
-"""Export Ultralytics checkpoints (auto-detecting task and FP32 vs ModelOpt INT8 QAD)."""
+"""Export Ultralytics checkpoints (auto-detecting task and FP32 vs ModelOpt INT8/FP8 QAD)."""
 
 import argparse
 from pathlib import Path
@@ -22,7 +22,7 @@ def parse_args(argv=None):
         "--output", "--fp32-output", dest="fp32_output", type=Path,
         help="FP32 output path (opt in to extra FP32 export for QAD checkpoints)",
     )
-    optional.add_argument("--qdq-output", type=Path, help="Override INT8 QDQ output path (QAD checkpoints only)")
+    optional.add_argument("--qdq-output", type=Path, help="Override quantized QDQ output path (QAD checkpoints only)")
     optional.add_argument("--dynamic", action=argparse.BooleanOptionalAction, default=False)
     optional.add_argument("--config", type=Path, help="JSON stage preset")
 

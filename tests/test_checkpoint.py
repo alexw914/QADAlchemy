@@ -52,6 +52,7 @@ class CheckpointTest(unittest.TestCase):
                 self.assertEqual(checkpoint.task, task)
                 self.assertEqual(checkpoint.imgsz, (64, 96))
                 self.assertTrue(checkpoint.is_quantized)
+                self.assertEqual(checkpoint.quant_format, "int8")
 
     def test_old_weights_infer_task_from_contents(self):
         for task in ("detect", "classify", "obb", "segment", "pose"):
@@ -118,6 +119,19 @@ class CheckpointTest(unittest.TestCase):
         self.assertIs(qad_handler.call_args.kwargs["payload"], self.load.return_value)
         self.assertIsNone(fp32)
         self.assertEqual(qdq.name, "renamed.int8.onnx")
+
+    def test_fp8_quant_format_resolution_and_export_path(self):
+        self.load.return_value = qad_payload("detect")
+        self.load.return_value["quantization"]["quant_format"] = "fp8"
+        qad_handler = Mock()
+        with patch.dict(EXPORTERS, {("detect", "onnx"): (Mock(), Mock(), qad_handler)}):
+            fp32, qdq = export_model(self.weights)
+        self.assertIsNone(fp32)
+        self.assertEqual(qdq.name, "renamed.fp8.onnx")
+
+        self.load.return_value["quantization"]["quant_format"] = "bf16"
+        with self.assertRaisesRegex(ValueError, "unsupported QAD quantization format"):
+            read_checkpoint(self.weights)
 
     def test_qad_fp32_export_is_explicit(self):
         self.load.return_value = qad_payload("classify")

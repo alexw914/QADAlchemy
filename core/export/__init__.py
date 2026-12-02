@@ -33,7 +33,7 @@ def export_model(
     trust_checkpoint=False,
     options=ONNXOptions(),
 ):
-    """Export an FP32 or ModelOpt INT8 QAD checkpoint to the requested backend."""
+    """Export an FP32 or ModelOpt INT8/FP8 QAD checkpoint to the requested backend."""
     weights = Path(weights)
     checkpoint = read_checkpoint(weights, task=task, trust_checkpoint=trust_checkpoint, task_override=True)
     task, is_quantized, payload = checkpoint.task, checkpoint.is_quantized, checkpoint.payload
@@ -52,6 +52,7 @@ def export_model(
         fp32_output=fp32_output,
         qdq_output=qdq_output,
         layout=layout,
+        quant_format=checkpoint.quant_format or "int8",
     )
 
     export_options = {"layout": layout} if task != "classify" else {}

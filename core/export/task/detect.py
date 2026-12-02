@@ -22,7 +22,7 @@ def load_detector(weights, *, payload=None, trust_checkpoint=False):
     return model
 
 
-def export_detect_onnx(model, output, imgsz, *, layout, quantized=False, options=ONNXOptions()):
+def export_detect_onnx(model, output, imgsz, *, layout, quantized=False, quant_format="int8", options=ONNXOptions()):
     import torch
 
     class DetectionOutputs(torch.nn.Module):
@@ -98,6 +98,7 @@ def export_detect_onnx(model, output, imgsz, *, layout, quantized=False, options
             wrapper, output, imgsz,
             expected_outputs=expected,
             quantized=quantized,
+            quant_format=quant_format,
             require_op="NonMaxSuppression" if layout == "nms" else None,
             metadata=metadata, options=options, dynamic_axes=dynamic_axes,
         )
@@ -145,8 +146,8 @@ def export_detect_qad_onnx(
 
     restore_and_export_qad(
         detector, payload, fp32, qdq,
-        export_fn=lambda m, out, quantized: export_detect_onnx(
-            m, out, imgsz, layout=layout, quantized=quantized, options=options,
+        export_fn=lambda m, out, quantized, quant_format="int8": export_detect_onnx(
+            m, out, imgsz, layout=layout, quantized=quantized, quant_format=quant_format, options=options,
         ),
         before_export=disable_head_dfl,
     )

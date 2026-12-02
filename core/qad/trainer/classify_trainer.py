@@ -78,10 +78,11 @@ class ClassificationQADTrainer(BaseQADTrainer, ClassificationTrainer):
             loss, _ = model.loss({"cls": labels}, preds=forward_step(model, batch))
             loss.backward()
 
+        format_name, _ = self.modelopt_format_config()
         self.model, search_state = mtq.auto_quantize(
             self.model.eval(),
             constraints={"effective_bits": self.qad_args.effective_bits},
-            quantization_formats=["INT8_DEFAULT_CFG"],
+            quantization_formats=[format_name],
             data_loader=loader,
             forward_step=forward_step,
             forward_backward_step=score_step,

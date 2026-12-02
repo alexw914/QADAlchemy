@@ -13,6 +13,11 @@ TASK_IMGSZ = {
     "pose": 640,
 }
 SUPPORTED_TASKS = tuple(TASK_IMGSZ)
+QUANT_FORMAT_CONFIGS = {
+    "int8": "INT8_DEFAULT_CFG",
+    "fp8": "FP8_DEFAULT_CFG",
+}
+SUPPORTED_QUANT_FORMATS = tuple(QUANT_FORMAT_CONFIGS)
 
 TRAIN_DEFAULTS = {
     "epochs": 100,
@@ -34,6 +39,7 @@ QAD_DEFAULTS = {
     "patience": 0,
     "warmup_epochs": 0.0,
     "strategy": "full",
+    "quant_format": "int8",
     "effective_bits": 12,
     "score_batches": 16,
     "task_weight": 0.0,

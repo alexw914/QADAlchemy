@@ -43,7 +43,8 @@ def setup_detect_distillation(trainer, args):
 
     student.criterion = loss_with_alignment
     LOGGER.info(
-        f"Distilling detector from FP32 teacher {args.weights}: task={args.task_weight:g}, kd_cls={args.kd_cls:g}, "
+        f"Distilling detector from FP32 teacher {args.weights}: fmt={getattr(args, 'quant_format', 'int8')}, "
+        f"task={args.task_weight:g}, kd_cls={args.kd_cls:g}, "
         f"kd_dfl={args.kd_dfl:g}, kd_feat={args.kd_feat:g}, gamma={args.kd_gamma:g}, calib={args.calib_method}, "
         f"bn={args.bn}, lr0={args.lr0:g}, lrf={args.lrf:g}, warmup_epochs={args.warmup_epochs:g}"
     )

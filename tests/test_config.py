@@ -5,9 +5,12 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from core.utils.config import parse_stage_args
 from export import parse_args as parse_export_args
+from qad import parse_args as parse_qad_args
 
 
 class StageConfigTest(unittest.TestCase):
@@ -82,3 +85,37 @@ class StageConfigTest(unittest.TestCase):
             with redirect_stderr(io.StringIO()) as errors, self.assertRaises(SystemExit):
                 parse_export_args(["--config", str(preset)])
         self.assertIn("pass --trust-checkpoint explicitly", errors.getvalue())
+
+    def test_qad_quant_format_defaults_and_presets(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            weights = root / "fp32.pt"
+            weights.touch()
+            data_dir = root / "cls_data"
+            for split in ("train", "val"):
+                (data_dir / split / "0").mkdir(parents=True)
+            preset = root / "preset.json"
+            preset.write_text(json.dumps({
+                "qad": {"weights": str(weights), "data": str(data_dir), "quant_format": "fp8"}
+            }))
+            fake_ckpt = SimpleNamespace(is_quantized=False, task="classify")
+            with patch("sys.argv", ["qad.py", "--config", str(preset), "--device", "cpu"]), \
+                 patch("qad.read_checkpoint", return_value=fake_ckpt):
+                _, args, _ = parse_qad_args()
+        self.assertEqual(args.quant_format, "fp8")
+        self.assertIn("-fp8-full", args.name)
+
+    def test_qad_quant_format_omitted_defaults_to_int8(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            weights = root / "fp32.pt"
+            weights.touch()
+            data_dir = root / "cls_data"
+            for split in ("train", "val"):
+                (data_dir / split / "0").mkdir(parents=True)
+            fake_ckpt = SimpleNamespace(is_quantized=False, task="classify")
+            with patch("sys.argv", ["qad.py", "--weights", str(weights), "--data", str(data_dir), "--device", "cpu"]), \
+                 patch("qad.read_checkpoint", return_value=fake_ckpt):
+                _, args, _ = parse_qad_args()
+        self.assertEqual(args.quant_format, "int8")
+        self.assertTrue(args.name.endswith("-qat-full"))

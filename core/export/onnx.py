@@ -4,7 +4,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from core.checkpoint import read_checkpoint
+from core.checkpoint import checkpoint_quant_format, read_checkpoint
+
+QUANTIZED_ONNX_OPS = {
+    "int8": {"QuantizeLinear", "DequantizeLinear"},
+    "fp8": {"TRT_FP8QuantizeLinear", "TRT_FP8DequantizeLinear"},
+}
 
 
 @dataclass(frozen=True)
@@ -46,7 +51,7 @@ def output_path(weights, precision, layout="normal"):
     return weights.with_suffix(f".{precision}{suffix}.onnx")
 
 
-def resolve_export_paths(weights, *, is_quantized, fp32_output, qdq_output, layout="normal"):
+def resolve_export_paths(weights, *, is_quantized, fp32_output, qdq_output, layout="normal", quant_format="int8"):
     if fp32_output is not None and fp32_output.suffix != ".onnx":
         raise ValueError("FP32 output must end in .onnx")
     if not is_quantized:
@@ -54,7 +59,9 @@ def resolve_export_paths(weights, *, is_quantized, fp32_output, qdq_output, layo
             raise ValueError("--qdq-output is only supported for quantized QAD checkpoints")
         return fp32_output or output_path(weights, "fp32", layout), None
 
-    qdq = qdq_output or output_path(weights, "int8", layout)
+    if quant_format not in QUANTIZED_ONNX_OPS:
+        raise ValueError(f"unsupported QAD quantization format: {quant_format!r}")
+    qdq = qdq_output or output_path(weights, quant_format, layout)
     if qdq.suffix != ".onnx" or (fp32_output is not None and qdq.resolve() == fp32_output.resolve()):
         raise ValueError("QDQ and FP32 outputs must be distinct .onnx paths")
     return fp32_output, qdq
@@ -67,6 +74,7 @@ def export_verified_onnx(
     *,
     expected_outputs,
     quantized=False,
+    quant_format="int8",
     check_input_signature=False,
     require_op=None,
     metadata=None,
@@ -120,9 +128,12 @@ def export_verified_onnx(
             if actual_out != expected_outputs:
                 raise RuntimeError(f"Unexpected ONNX outputs: {actual_out}")
 
-        qdq = {"QuantizeLinear", "DequantizeLinear"}
-        actual_qdq = {node.op_type for node in graph.graph.node} & qdq
-        if actual_qdq != (qdq if quantized else set()):
+        if quant_format not in QUANTIZED_ONNX_OPS:
+            raise ValueError(f"unsupported QAD quantization format: {quant_format!r}")
+        all_qdq = set().union(*QUANTIZED_ONNX_OPS.values())
+        actual_qdq = {node.op_type for node in graph.graph.node} & all_qdq
+        expected_qdq = QUANTIZED_ONNX_OPS[quant_format] if quantized else set()
+        if actual_qdq != expected_qdq:
             raise RuntimeError(f"Unexpected ONNX quantization operators: {sorted(actual_qdq)}")
 
         if require_op and not any(node.op_type == require_op for node in graph.graph.node):
@@ -145,7 +156,8 @@ def restore_and_export_qad(model, payload, fp32, qdq, export_fn, *, strict=True,
     model.load_state_dict(payload["model_state_dict"], strict=strict)
     if before_export is not None:
         before_export(model)
-    export_fn(model, qdq, quantized=True)
+    quant_format = checkpoint_quant_format(payload)
+    export_fn(model, qdq, quantized=True, quant_format=quant_format)
     if fp32 is not None:
         mtq.disable_quantizer(model, "*")
-        export_fn(model, fp32, quantized=False)
+        export_fn(model, fp32, quantized=False, quant_format=quant_format)

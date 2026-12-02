@@ -9,14 +9,14 @@
 python3 export.py --task <detect|obb|segment|pose|classify> \
   --weights <fp32.pt> --output <out>/model_fp32.onnx --imgsz <H>
 
-# INT8 QAD (ModelOpt QDQ)
+# INT8 / FP8 QAD (ModelOpt QDQ)
 python3 export.py --task <detect|obb|segment|pose|classify> \
   --weights <qad.pt> --output <out>/model_qdq.onnx --imgsz <H>
 ```
 
 导出后确认：
 - FP32 与 QDQ 输入输出形状、名称一致；
-- QDQ ONNX 包含标准 `QuantizeLinear` / `DequantizeLinear` 节点且无 external data。
+- INT8 QDQ ONNX 包含标准 `QuantizeLinear` / `DequantizeLinear` 节点，FP8 QDQ ONNX 包含 `TRT_FP8QuantizeLinear` / `TRT_FP8DequantizeLinear` 节点，且均无 external data。
 
 ## 2. 准备验证 Manifest
 

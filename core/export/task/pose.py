@@ -12,9 +12,9 @@ def load_pose_model(weights, *, payload=None, trust_checkpoint=False):
     )
 
 
-def export_pose_onnx(model, output, imgsz, *, layout="normal", quantized=False, options=ONNXOptions()):
+def export_pose_onnx(model, output, imgsz, *, layout="normal", quantized=False, quant_format="int8", options=ONNXOptions()):
     return export_yolo_onnx(
-        model, output, imgsz, task="pose", layout=layout, quantized=quantized, options=options,
+        model, output, imgsz, task="pose", layout=layout, quantized=quantized, quant_format=quant_format, options=options,
     )
 
 

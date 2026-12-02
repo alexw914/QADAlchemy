@@ -16,7 +16,7 @@ from ultralytics.utils import LOGGER, RANK
 from ultralytics.utils.torch_utils import unwrap_model
 
 from core.checkpoint import QAD_SCHEMA_VERSION
-from core.utils import parse_imgsz
+from core.utils import QUANT_FORMAT_CONFIGS, parse_imgsz
 
 
 class BaseQADTrainer:
@@ -28,6 +28,16 @@ class BaseQADTrainer:
         self.qad_search_only = search_only
         self.qad_config_path = config_path
         super().__init__(**kwargs)
+
+    def quant_format_name(self):
+        quant_format = getattr(self.qad_args, "quant_format", "int8")
+        if quant_format not in QUANT_FORMAT_CONFIGS:
+            raise ValueError(f"Unsupported quantization format: {quant_format!r}")
+        return quant_format
+
+    def modelopt_format_config(self):
+        config_name = QUANT_FORMAT_CONFIGS[self.quant_format_name()]
+        return config_name, deepcopy(getattr(mtq, config_name))
 
     def calibration_sampler(self, dataset):
         if self.qad_world_size > 1 and dist.is_initialized():
@@ -47,7 +57,7 @@ class BaseQADTrainer:
         mtq.print_quant_summary(self.model)
 
     def build_fixed_quant_config(self, extra_rules=()):
-        config = deepcopy(mtq.INT8_DEFAULT_CFG)
+        _, config = self.modelopt_format_config()
         if self.qad_args.strategy == "backbone":
             model_layer_count = len(self.model.model)
             backbone_boundary = len(self.model.yaml["backbone"])
@@ -153,6 +163,7 @@ class BaseQADTrainer:
             "imgsz": list(parse_imgsz(self.args.imgsz)),
             "quantization": {
                 "strategy": self.qad_args.strategy,
+                "quant_format": self.quant_format_name(),
                 "calib_method": self.qad_args.calib_method,
                 "calib_batches": self.qad_args.calib_batches,
                 "effective_bits": self.qad_args.effective_bits if self.qad_args.strategy == "auto" else None,

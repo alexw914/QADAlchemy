@@ -36,6 +36,7 @@ def export_yolo_onnx(
     task,
     layout="normal",
     quantized=False,
+    quant_format="int8",
     options=ONNXOptions(),
 ):
     import torch
@@ -126,6 +127,7 @@ def export_yolo_onnx(
             imgsz,
             expected_outputs=expected,
             quantized=quantized,
+            quant_format=quant_format,
             metadata=metadata,
             options=options,
             dynamic_axes=dynamic_axes,
@@ -173,8 +175,8 @@ def export_yolo_qad_onnx(
         payload,
         fp32,
         qdq,
-        export_fn=lambda m, out, quantized: export_yolo_onnx(
-            m, out, imgsz, task=task, layout=layout, quantized=quantized, options=options,
+        export_fn=lambda m, out, quantized, quant_format="int8": export_yolo_onnx(
+            m, out, imgsz, task=task, layout=layout, quantized=quantized, quant_format=quant_format, options=options,
         ),
         before_export=disable_head_dfl,
     )

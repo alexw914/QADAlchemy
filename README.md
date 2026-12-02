@@ -6,13 +6,13 @@ English | [简体中文](README.zh-CN.md)
 
 ## Supported Tasks and Formats
 
-| Task | Model configs | QAD strategies (`--strategy`) | ONNX layouts (`--format`) |
-| --- | --- | --- | --- |
-| Object detection (`detect`) | `yolov8s.yaml` | `full`, `backbone`, `auto` | `normal`, `raw`, `nms` |
-| Oriented detection (`obb`) | `yolov8s-obb.yaml` | `full`, `backbone`, `auto` | `normal`, `raw` |
-| Instance segmentation (`segment`) | `yolov8s-seg.yaml` | `full`, `backbone`, `auto` | `normal`, `raw` |
-| Pose and keypoints (`pose`) | `yolov8s-pose.yaml` | `full`, `backbone`, `auto` | `normal`, `raw` |
-| Image classification (`classify`) | `resnet18.yaml`, `mobilenetv3.yaml` | `full`, `backbone`, `auto` | Classification output (dynamic batch supported) |
+| Task | Model configs | Quant formats (`--quant-format`) | QAD strategies (`--strategy`) | ONNX layouts (`--format`) |
+| --- | --- | --- | --- | --- |
+| Object detection (`detect`) | `yolov8s.yaml` | `int8` (default), `fp8` | `full`, `backbone`, `auto` | `normal`, `raw`, `nms` |
+| Oriented detection (`obb`) | `yolov8s-obb.yaml` | `int8` (default), `fp8` | `full`, `backbone`, `auto` | `normal`, `raw` |
+| Instance segmentation (`segment`) | `yolov8s-seg.yaml` | `int8` (default), `fp8` | `full`, `backbone`, `auto` | `normal`, `raw` |
+| Pose and keypoints (`pose`) | `yolov8s-pose.yaml` | `int8` (default), `fp8` | `full`, `backbone`, `auto` | `normal`, `raw` |
+| Image classification (`classify`) | `resnet18.yaml`, `mobilenetv3.yaml` | `int8` (default), `fp8` | `full`, `backbone`, `auto` | Classification output (dynamic batch supported) |
 
 Strategy details and 5-task benchmark results are available in [qad-strategy.md](doc/qad-strategy.md) and [qad-tasks-report.md](doc/qad-tasks-report.md) *(in Chinese)*.
 
@@ -30,11 +30,11 @@ Typical workflow from the repository root:
 # 1. FP32 training
 python3 train.py --task detect --model config/models/yolov8s.yaml --data /path/to/data.yaml
 
-# 2. INT8 QAD distillation (single-GPU or multi-GPU DDP via --device 0,1)
+# 2. QAD distillation (--quant-format defaults to int8; supports fp8 and --strategy full|backbone|auto)
 python3 qad.py --weights runs/detect/<exp>/weights/best.pt --data /path/to/data.yaml --trust-checkpoint --distill
 
-# 3. Export ONNX (defaults to Ultralytics decoded normal layout without NMS)
-python3 export.py --weights runs/detect/<exp>-qad/weights/best.pt
+# 3. Export ONNX (auto-detects task, quant format, and layer granularity from checkpoint)
+python3 export.py --weights runs/detect/<exp>-qad-full/weights/best.pt
 ```
 
 Unit tests and end-to-end smoke check:
@@ -49,8 +49,8 @@ python3 tests/smoke_qad.py --device cpu --work-dir /tmp/qad-smoke
 | Component / Path | Purpose |
 | --- | --- |
 | `train.py` / `qad-train` | Unified FP32 training CLI |
-| `qad.py` / `qad-finetune` | ModelOpt INT8 PTQ calibration, QAT/QAD teacher distillation, and alignment selection |
-| `export.py` / `qad-export` | Unified FP32 and INT8 QDQ ONNX export CLI |
+| `qad.py` / `qad-finetune` | ModelOpt INT8/FP8 PTQ calibration, QAT/QAD teacher distillation, and alignment selection |
+| `export.py` / `qad-export` | Unified FP32 and INT8/FP8 QDQ ONNX export CLI |
 | `core/` | Core implementation: `core/qad/` (tasks, alignment, trainers), `core/export/` (ONNX export & checks), `core/utils/` (config & helpers) |
 | `config/models/` | Model architecture YAML configs across all five tasks |
 | `tools/dataset_analysis/` | Dataset statistics, subset selection, and label visualization |
@@ -63,6 +63,6 @@ python3 tests/smoke_qad.py --device cpu --work-dir /tmp/qad-smoke
 | Component | Version | Notes |
 | --- | --- | --- |
 | PyTorch / Ultralytics | `torch==2.11.0`, `ultralytics==8.4.223` | Training, DDP, and validation runtime |
-| NVIDIA ModelOpt | `nvidia-modelopt==0.48.0` | Symmetric INT8 (per-channel weights, per-tensor activations), QAT, and gradient-sensitivity mixed precision |
+| NVIDIA ModelOpt | `nvidia-modelopt==0.48.0` | Symmetric INT8 (`--quant-format int8`) and FP8 (`--quant-format fp8`) calibration, QAT, and gradient-sensitivity mixed precision |
 | ONNX | Not pinned | Standard Q/DQ graph export and structural verification |
-| TensorRT / [HybridRT](https://github.com/alexw914/HybridRT.git) | TensorRT matching ModelOpt (e.g. TRT 10) | End-to-end TensorRT validation uses `trtexec` and HybridRT `hrt-validate` (TRT 8.6 and OpenVINO are not supported) |
+| TensorRT / [HybridRT](https://github.com/alexw914/HybridRT.git) | TensorRT recommended by ModelOpt | End-to-end TensorRT validation uses `trtexec` and HybridRT `hrt-validate` |

@@ -34,6 +34,6 @@ def setup_pose_distillation(trainer, args):
 
 
 def run_pose_qad(args, world_size, search_only, config_path):
-    from ..trainer.pose_trainer import PoseQADTrainer
+    from ..trainer.yolo_trainer import PoseQADTrainer
 
     return run_yolo_trainer(PoseQADTrainer, args, world_size, search_only, config_path, setup_pose_distillation)

@@ -16,6 +16,6 @@ def setup_obb_distillation(trainer, args):
 
 
 def run_obb_qad(args, world_size, search_only, config_path):
-    from ..trainer.obb_trainer import OBBQADTrainer
+    from ..trainer.yolo_trainer import OBBQADTrainer
 
     return run_yolo_trainer(OBBQADTrainer, args, world_size, search_only, config_path, setup_obb_distillation)

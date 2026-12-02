@@ -7,7 +7,11 @@ import modelopt.torch.quantization as mtq
 import numpy as np
 import torch
 from ultralytics.data import build_yolo_dataset
-from ultralytics.nn.tasks import load_checkpoint
+from ultralytics.models.yolo.detect import DetectionTrainer
+from ultralytics.models.yolo.obb import OBBTrainer
+from ultralytics.models.yolo.pose import PoseTrainer
+from ultralytics.models.yolo.segment import SegmentationTrainer
+from ultralytics.nn.tasks import DetectionModel, OBBModel, PoseModel, SegmentationModel, load_checkpoint
 from ultralytics.utils import LOCAL_RANK, LOGGER
 from ultralytics.utils.checks import check_imgsz
 from ultralytics.utils.torch_utils import torch_distributed_zero_first, unwrap_model
@@ -20,10 +24,10 @@ from ..alignment import (
     get_alignment,
     has_nontrivial_affine,
 )
-from .base_trainer import BaseQADTrainer
+from .qad_mixin import QADMixin
 
 
-class YOLOQADTrainer(BaseQADTrainer):
+class YOLOQADTrainer(QADMixin):
     task_loss_names = None
 
     def __init__(self, **kwargs):
@@ -286,3 +290,19 @@ class YOLOQADTrainer(BaseQADTrainer):
             best = self.wdir / "best_alignment.json"
             if best.is_file():
                 LOGGER.info(f"Best alignment checkpoint summary ({best}):\n{best.read_text()}")
+
+
+class DetectionQADTrainer(YOLOQADTrainer, DetectionTrainer):
+    model_type = DetectionModel
+
+
+class OBBQADTrainer(YOLOQADTrainer, OBBTrainer):
+    model_type = OBBModel
+
+
+class PoseQADTrainer(YOLOQADTrainer, PoseTrainer):
+    model_type = PoseModel
+
+
+class SegmentationQADTrainer(YOLOQADTrainer, SegmentationTrainer):
+    model_type = SegmentationModel

@@ -20,7 +20,7 @@ def setup_segment_distillation(trainer, args):
 
 
 def run_segment_qad(args, world_size, search_only, config_path):
-    from ..trainer.segment_trainer import SegmentationQADTrainer
+    from ..trainer.yolo_trainer import SegmentationQADTrainer
 
     return run_yolo_trainer(
         SegmentationQADTrainer, args, world_size, search_only, config_path, setup_segment_distillation,

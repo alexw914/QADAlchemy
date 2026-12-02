@@ -16,7 +16,6 @@ QAD_RUNNERS = {
 }
 
 __all__ = [
-    "BaseQADTrainer",
     "QAD_RUNNERS",
     "dispatch_qad_main",
     "run_classify_qad",
@@ -33,11 +32,3 @@ def run_training(args, world_size, search_only, config_path):
     if runner is None:
         raise ValueError(f"unsupported QAD task: {args.task}")
     return runner(args, world_size, search_only, config_path)
-
-
-def __getattr__(name):
-    if name == "BaseQADTrainer":
-        from .trainer.base_trainer import BaseQADTrainer
-
-        return BaseQADTrainer
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

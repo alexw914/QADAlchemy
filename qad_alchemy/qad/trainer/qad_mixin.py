@@ -19,7 +19,7 @@ from qad_alchemy.checkpoint import QAD_SCHEMA_VERSION
 from qad_alchemy.utils import QUANT_FORMAT_CONFIGS, parse_imgsz
 
 
-class BaseQADTrainer:
+class QADMixin:
     """Mixin carrying shared ModelOpt calibration, EMA sync, NaN guard, and checkpoint saving."""
 
     def __init__(self, *, qad_args, world_size, search_only, config_path, **kwargs):
@@ -29,14 +29,8 @@ class BaseQADTrainer:
         self.qad_config_path = config_path
         super().__init__(**kwargs)
 
-    def quant_format_name(self):
-        quant_format = getattr(self.qad_args, "quant_format", "int8")
-        if quant_format not in QUANT_FORMAT_CONFIGS:
-            raise ValueError(f"Unsupported quantization format: {quant_format!r}")
-        return quant_format
-
     def modelopt_format_config(self):
-        config_name = QUANT_FORMAT_CONFIGS[self.quant_format_name()]
+        config_name = QUANT_FORMAT_CONFIGS[self.qad_args.quant_format]
         return config_name, deepcopy(getattr(mtq, config_name))
 
     def calibration_sampler(self, dataset):
@@ -163,7 +157,7 @@ class BaseQADTrainer:
             "imgsz": list(parse_imgsz(self.args.imgsz)),
             "quantization": {
                 "strategy": self.qad_args.strategy,
-                "quant_format": self.quant_format_name(),
+                "quant_format": self.qad_args.quant_format,
                 "calib_method": self.qad_args.calib_method,
                 "calib_batches": self.qad_args.calib_batches,
                 "effective_bits": self.qad_args.effective_bits if self.qad_args.strategy == "auto" else None,

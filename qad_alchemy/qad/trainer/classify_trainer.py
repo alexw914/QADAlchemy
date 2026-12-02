@@ -8,10 +8,10 @@ from ultralytics.utils import LOCAL_RANK, LOGGER
 from ultralytics.utils.torch_utils import torch_distributed_zero_first
 
 from ..task.classify import normalize_class_names
-from .base_trainer import BaseQADTrainer
+from .qad_mixin import QADMixin
 
 
-class ClassificationQADTrainer(BaseQADTrainer, ClassificationTrainer):
+class ClassificationQADTrainer(QADMixin, ClassificationTrainer):
     def setup_model(self):
         model, _ = load_checkpoint(self.model, fuse=False)
         if not isinstance(model, ClassificationModel):

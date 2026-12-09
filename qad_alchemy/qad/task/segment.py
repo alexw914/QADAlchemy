@@ -19,9 +19,7 @@ def setup_segment_distillation(trainer, args):
     setup_yolo_distillation(trainer, args, extra_name="kd_seg", extra_kd_fn=_segment_mask_kd)
 
 
-def run_segment_qad(args, world_size, search_only, config_path):
+def run_segment_qad(args, world_size):
     from ..trainer.yolo_trainer import SegmentationQADTrainer
 
-    return run_yolo_trainer(
-        SegmentationQADTrainer, args, world_size, search_only, config_path, setup_segment_distillation,
-    )
+    return run_yolo_trainer(SegmentationQADTrainer, args, world_size, setup_segment_distillation)

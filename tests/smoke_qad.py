@@ -86,7 +86,7 @@ def main():
     parser.add_argument("--device", default="0")
     parser.add_argument("--work-dir", required=True, type=Path, help="A new directory for images and outputs")
     parser.add_argument("--task", choices=TASKS, action="append")
-    parser.add_argument("--strategy", choices=("full", "auto"), default="full")
+    parser.add_argument("--disabled-layers", nargs="+", default=[])
     parser.add_argument("--quant-format", choices=("int8", "fp8"), default="int8")
     args = parser.parse_args()
     directory = args.work_dir.resolve()
@@ -107,9 +107,9 @@ def main():
             raise RuntimeError(f"missing test-split metrics for {task}")
         fp32 = directory / f"{task}-fp32-renamed.pt"
         shutil.copyfile(project / task / "fp32" / "weights" / "best.pt", fp32)
-        qad_opts = ["--strategy", args.strategy, "--quant-format", args.quant_format, "--calib-batches", 1, "--distill"]
-        if args.strategy == "auto":
-            qad_opts.extend(["--score-batches", 1])
+        qad_opts = ["--quant-format", args.quant_format, "--calib-batches", 1, "--distill"]
+        if args.disabled_layers:
+            qad_opts.extend(["--disabled-layers", *args.disabled_layers])
         if task != "classify":
             qad_opts.extend(["--align-batches", 1])
         run("examples/qad.py", *common, "--data", datasets[task], "--weights", fp32, "--trust-checkpoint",

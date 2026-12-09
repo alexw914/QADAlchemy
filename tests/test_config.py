@@ -36,21 +36,21 @@ class StageConfigTest(unittest.TestCase):
     def test_qad_run_metadata_can_be_replayed(self):
         parser = argparse.ArgumentParser()
         parser.add_argument("--weights", type=Path, required=True)
-        parser.add_argument("--strategy", choices=("auto", "full"), default="full")
+        parser.add_argument("--disabled-layers", nargs="+", default=[])
         parser.add_argument("--trust-checkpoint", action="store_true")
         with tempfile.TemporaryDirectory() as directory:
             record = Path(directory) / "qad_config.json"
             record.write_text(json.dumps({
                 "format": "qad-run",
                 "options": {
-                    "weights": "trained.pt", "strategy": "auto", "exist_ok": True,
+                    "weights": "trained.pt", "disabled_layers": ["model.22.cv4.*"], "exist_ok": True,
                     "task": "classify", "trust_checkpoint": True,
                 },
                 "world_size": 2,
             }))
             args = parse_stage_args(parser, "qad", ["--config", str(record)])
         self.assertEqual(args.weights, Path("trained.pt"))
-        self.assertEqual(args.strategy, "auto")
+        self.assertEqual(args.disabled_layers, ["model.22.cv4.*"])
         self.assertFalse(hasattr(args, "exist_ok"))
         self.assertFalse(hasattr(args, "task"))
         self.assertFalse(args.trust_checkpoint)
@@ -103,7 +103,7 @@ class StageConfigTest(unittest.TestCase):
                  patch("qad_alchemy.cli.qad.read_checkpoint", return_value=fake_ckpt):
                 _, args, _ = parse_qad_args()
         self.assertEqual(args.quant_format, "fp8")
-        self.assertIn("-fp8-full", args.name)
+        self.assertTrue(args.name.endswith("-qat-fp8"))
 
     def test_qad_quant_format_omitted_defaults_to_int8(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -118,4 +118,24 @@ class StageConfigTest(unittest.TestCase):
                  patch("qad_alchemy.cli.qad.read_checkpoint", return_value=fake_ckpt):
                 _, args, _ = parse_qad_args()
         self.assertEqual(args.quant_format, "int8")
-        self.assertTrue(args.name.endswith("-qat-full"))
+        self.assertEqual(args.disabled_layers, [])
+        self.assertTrue(args.name.endswith("-qat"))
+
+    def test_qad_disabled_layers_cli_normalization_and_preset(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            weights = root / "fp32.pt"
+            weights.touch()
+            data_dir = root / "cls_data"
+            for split in ("train", "val"):
+                (data_dir / split / "0").mkdir(parents=True)
+            fake_ckpt = SimpleNamespace(is_quantized=False, task="classify")
+            with patch(
+                "sys.argv",
+                [
+                    "qad.py", "--weights", str(weights), "--data", str(data_dir), "--device", "cpu",
+                    "--disabled-layers", "model.22.cv4", "model.22.cv4.*", "model.22.cv3.0.weight_quantizer",
+                ],
+            ), patch("qad_alchemy.cli.qad.read_checkpoint", return_value=fake_ckpt):
+                _, args, _ = parse_qad_args()
+        self.assertEqual(args.disabled_layers, ["model.22.cv4.*", "model.22.cv3.0.weight_quantizer"])

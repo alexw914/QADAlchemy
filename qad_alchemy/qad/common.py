@@ -19,7 +19,6 @@ def save_run_config(run, args, trainer_args=None):
         "format": "qad-run",
         "options": vars(args),
         "calibration_sampling": "distributed-shuffled" if world_size > 1 else "single-device-shuffled",
-        "auto_search_batch": per_rank_batch if args.strategy == "auto" else None,
         "world_size": world_size,
         "global_batch": args.batch,
         "per_rank_batch": per_rank_batch,
@@ -42,10 +41,6 @@ def launch_qad_distributed(args, devices):
 
     command = [sys.executable, "-m"]
     worker = ["qad_alchemy.qad.worker", str(plan_path)]
-    if args.strategy == "auto":
-        status = subprocess.call([*command, *worker, "--search"])
-        if status:
-            return status
     return subprocess.call([
         *command, "torch.distributed.run", "--standalone", "--nproc_per_node",
         str(world_size), "--module", *worker,
@@ -56,24 +51,22 @@ def dispatch_qad_main(script_path, parse_args_fn, run_training_fn):
     parser, args, devices = parse_args_fn()
     world_size = len(devices)
     if "LOCAL_RANK" in os.environ:
-        if args.strategy == "auto":
-            parser.error(f"Launch {Path(script_path).name} directly to run auto search before torchrun")
         if world_size < 2 or int(os.environ.get("WORLD_SIZE", "1")) != world_size:
             parser.error("torchrun process count must equal the number of selected GPUs")
     elif world_size > 1:
         return launch_qad_distributed(args, devices)
 
-    return run_training_fn(args, world_size, False, None)
+    return run_training_fn(args, world_size)
 
 
-def run_yolo_trainer(trainer_type, args, world_size, search_only, config_path, setup_distillation=None):
+def run_yolo_trainer(trainer_type, args, world_size, setup_distillation=None):
     overrides = dict(mosaic=0.0, close_mosaic=0, mixup=0.0, copy_paste=0.0, erasing=0.0)
     if args.fraction is not None:
         overrides["fraction"] = args.fraction
-    return run_trainer(trainer_type, args, world_size, search_only, config_path, setup_distillation, **overrides)
+    return run_trainer(trainer_type, args, world_size, setup_distillation, **overrides)
 
 
-def run_trainer(trainer_type, args, world_size, search_only, config_path, setup_distillation=None, **task_overrides):
+def run_trainer(trainer_type, args, world_size, setup_distillation=None, **task_overrides):
     """Run a task trainer with shared callbacks and process-group cleanup."""
     import torch.distributed as dist
     from ultralytics.utils import RANK
@@ -108,13 +101,7 @@ def run_trainer(trainer_type, args, world_size, search_only, config_path, setup_
         **task_overrides,
     }
     try:
-        trainer = trainer_type(
-            qad_args=args, world_size=world_size, search_only=search_only,
-            config_path=config_path, overrides=overrides,
-        )
-        if search_only:
-            trainer.setup_model()
-            return
+        trainer = trainer_type(qad_args=args, world_size=world_size, overrides=overrides)
         if RANK in (-1, 0):
             trainer.add_callback("on_train_start", lambda t: save_run_config(t.save_dir, args, t.args))
         if args.distill and setup_distillation is not None:

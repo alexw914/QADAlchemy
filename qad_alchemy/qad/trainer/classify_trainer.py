@@ -48,8 +48,7 @@ class ClassificationQADTrainer(QADMixin, ClassificationTrainer):
             dataset = self.build_dataset(self.data["train"], mode="val")
 
         calib_batch = self.batch_size // self.qad_world_size
-        needed_batches = max(self.qad_args.calib_batches, self.qad_args.score_batches) if self.qad_args.strategy == "auto" else self.qad_args.calib_batches
-        total_samples = min(len(dataset), needed_batches * calib_batch * self.qad_world_size)
+        total_samples = min(len(dataset), self.qad_args.calib_batches * calib_batch * self.qad_world_size)
         generator = torch.Generator().manual_seed(self.qad_args.seed)
         indices = torch.randperm(len(dataset), generator=generator)[:total_samples].tolist()
         subset = torch.utils.data.Subset(dataset, indices)
@@ -65,19 +64,8 @@ class ClassificationQADTrainer(QADMixin, ClassificationTrainer):
             pin_memory=False,
         )
 
-    def fixed_quantization_config(self):
-        return self.build_fixed_quant_config()
-
-    def quantize_with_auto_search(self, loader):
-        def forward_step(model, batch):
-            return model(batch["img"].to(self.device))
-
-        def score_step(model, batch):
-            labels = batch["cls"].to(self.device)
-            loss, _ = model.loss({"cls": labels}, preds=forward_step(model, batch))
-            loss.backward()
-
-        self.run_auto_quantize(loader, forward_step=forward_step, score_step=score_step)
+    def quantization_config(self):
+        return self.build_quant_config()
 
     def validate(self):
         self.sync_ema_quantizers()

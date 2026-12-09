@@ -6,13 +6,13 @@ English | [简体中文](README.zh-CN.md)
 
 ## Supported Tasks and Formats
 
-| Task | Model configs | Quant formats (`--quant-format`) | QAD strategies (`--strategy`) | ONNX layouts (`--format`) |
+| Task | Model configs | Quant formats (`--quant-format`) | Layer exclusion (`--disabled-layers`) | ONNX layouts (`--format`) |
 | --- | --- | --- | --- | --- |
-| Object detection (`detect`) | `yolov8s.yaml` | `int8` (default), `fp8` | `full`, `auto` | `normal`, `raw`, `nms` |
-| Oriented detection (`obb`) | `yolov8s-obb.yaml` | `int8` (default), `fp8` | `full`, `auto` | `normal`, `raw` |
-| Instance segmentation (`segment`) | `yolov8s-seg.yaml` | `int8` (default), `fp8` | `full`, `auto` | `normal`, `raw` |
-| Pose and keypoints (`pose`) | `yolov8s-pose.yaml` | `int8` (default), `fp8` | `full`, `auto` | `normal`, `raw` |
-| Image classification (`classify`) | `resnet18.yaml`, `mobilenetv3.yaml` | `int8` (default), `fp8` | `full`, `auto` | Classification output (dynamic batch supported) |
+| Object detection (`detect`) | `yolov8s.yaml` | `int8` (default), `fp8` | Optional wildcard patterns | `normal`, `raw`, `nms` |
+| Oriented detection (`obb`) | `yolov8s-obb.yaml` | `int8` (default), `fp8` | Optional wildcard patterns | `normal`, `raw` |
+| Instance segmentation (`segment`) | `yolov8s-seg.yaml` | `int8` (default), `fp8` | Optional wildcard patterns | `normal`, `raw` |
+| Pose and keypoints (`pose`) | `yolov8s-pose.yaml` | `int8` (default), `fp8` | Optional wildcard patterns (e.g. `model.22.cv4.*`) | `normal`, `raw` |
+| Image classification (`classify`) | `resnet18.yaml`, `mobilenetv3.yaml` | `int8` (default), `fp8` | Optional wildcard patterns | Classification output (dynamic batch supported) |
 
 Strategy details and 5-task benchmark results are available in [qad-strategy.md](doc/qad-strategy.md) and [qad-tasks-report.md](doc/qad-tasks-report.md) *(in Chinese)*.
 
@@ -31,13 +31,13 @@ Typical workflow (via installed CLI entrypoints or `examples/` scripts):
 qad-train --task detect --model config/models/yolov8s.yaml --data /path/to/data.yaml
 # or: python3 examples/train.py --task detect --model config/models/yolov8s.yaml --data /path/to/data.yaml
 
-# 2. Quantization-Aware Distillation (QAD) (--quant-format defaults to int8; supports fp8 and --strategy full|auto)
+# 2. Quantization-Aware Distillation (QAD) (--quant-format defaults to int8; supports fp8 and --disabled-layers)
 qad-finetune --weights runs/detect/<exp>/weights/best.pt --data /path/to/data.yaml --trust-checkpoint --distill
 # or: python3 examples/qad.py --weights runs/detect/<exp>/weights/best.pt --data /path/to/data.yaml --trust-checkpoint --distill
 
-# 3. Export ONNX (auto-detects task, quant format, and layer granularity from checkpoint)
-qad-export --weights runs/detect/<exp>-qad-full/weights/best.pt
-# or: python3 examples/export.py --weights runs/detect/<exp>-qad-full/weights/best.pt
+# 3. Export ONNX (auto-detects task, quant format, and layer config from checkpoint)
+qad-export --weights runs/detect/<exp>-qad/weights/best.pt
+# or: python3 examples/export.py --weights runs/detect/<exp>-qad/weights/best.pt
 ```
 
 Unit tests and end-to-end smoke check:
@@ -65,6 +65,6 @@ python3 tests/smoke_qad.py --device cpu --work-dir /tmp/qad-smoke
 | Component | Version | Notes |
 | --- | --- | --- |
 | PyTorch / Ultralytics | `torch==2.11.0`, `ultralytics==8.4.223` | Training, DDP, and validation runtime |
-| NVIDIA ModelOpt | `nvidia-modelopt==0.48.0` | Symmetric INT8 (`--quant-format int8`) and FP8 (`--quant-format fp8`) calibration, Quantization-Aware Distillation (QAD), and gradient-sensitivity mixed precision |
+| NVIDIA ModelOpt | `nvidia-modelopt==0.48.0` | Symmetric INT8 (`--quant-format int8`) and FP8 (`--quant-format fp8`) calibration, Quantization-Aware Distillation (QAD), and selective layer exclusion (`--disabled-layers`) |
 | ONNX | Not pinned | Standard Q/DQ graph export and structural verification |
 | TensorRT / [HybridRT](https://github.com/alexw914/HybridRT.git) | TensorRT recommended by ModelOpt | End-to-end TensorRT validation uses `trtexec` and HybridRT `hrt-validate` |

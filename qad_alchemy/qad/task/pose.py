@@ -33,7 +33,7 @@ def setup_pose_distillation(trainer, args):
     setup_yolo_distillation(trainer, args, extra_name="kd_pose", extra_kd_fn=_pose_kpt_kd)
 
 
-def run_pose_qad(args, world_size, search_only, config_path):
+def run_pose_qad(args, world_size):
     from ..trainer.yolo_trainer import PoseQADTrainer
 
-    return run_yolo_trainer(PoseQADTrainer, args, world_size, search_only, config_path, setup_pose_distillation)
+    return run_yolo_trainer(PoseQADTrainer, args, world_size, setup_pose_distillation)

@@ -75,36 +75,12 @@ class YOLOQADTrainer(QADMixin):
             num_workers=min(self.args.workers, 4),
         )
 
-    def fixed_quantization_config(self):
+    def quantization_config(self):
         head_index = len(self.model.model) - 1
-        return self.build_fixed_quant_config(extra_rules=[
+        return self.build_quant_config(extra_rules=[
             {"quantizer_name": f"model.{head_index}.dfl.*", "enable": False},
             {"quantizer_name": f"model.{head_index}.*output_quantizer", "enable": False},
         ])
-
-    def quantize_with_auto_search(self, loader):
-        self.model.args = self.args
-        self.model.criterion = None
-        head_index = len(self.model.model) - 1
-
-        def forward_step(model, batch):
-            images = batch["img"].to(self.device).float().div_(255)
-            return model(images)
-
-        def score_step(model, batch):
-            batch = {
-                key: value.to(self.device) if torch.is_tensor(value) else value
-                for key, value in batch.items()
-            }
-            loss, _ = model.loss(batch, preds=forward_step(model, batch))
-            loss.sum().backward()
-
-        self.run_auto_quantize(
-            loader,
-            forward_step=forward_step,
-            score_step=score_step,
-            disabled_layers=[f"model.{head_index}.dfl.*"],
-        )
 
     def sync_ema_fixed_buffers(self):
         """Copy fixed DFL projection and static quantizer amax buffers from student to EMA."""

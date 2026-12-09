@@ -77,8 +77,8 @@ def setup_classify_distillation(trainer, args):
     )
 
 
-def run_classify_qad(args, world_size, search_only, config_path):
+def run_classify_qad(args, world_size):
     from ..trainer.classify_trainer import ClassificationQADTrainer
 
     overrides = {} if args.keep_strong_aug else {"auto_augment": None, "erasing": 0.0}
-    run_trainer(ClassificationQADTrainer, args, world_size, search_only, config_path, setup_classify_distillation, **overrides)
+    run_trainer(ClassificationQADTrainer, args, world_size, setup_classify_distillation, **overrides)

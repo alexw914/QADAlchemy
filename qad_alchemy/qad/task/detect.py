@@ -50,7 +50,7 @@ def setup_detect_distillation(trainer, args):
     )
 
 
-def run_detect_qad(args, world_size, search_only, config_path):
+def run_detect_qad(args, world_size):
     from ..trainer.yolo_trainer import DetectionQADTrainer
 
-    return run_yolo_trainer(DetectionQADTrainer, args, world_size, search_only, config_path, setup_detect_distillation)
+    return run_yolo_trainer(DetectionQADTrainer, args, world_size, setup_detect_distillation)

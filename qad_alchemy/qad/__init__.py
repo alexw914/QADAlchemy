@@ -27,8 +27,8 @@ __all__ = [
 ]
 
 
-def run_training(args, world_size, search_only, config_path):
+def run_training(args, world_size):
     runner = QAD_RUNNERS.get(args.task)
     if runner is None:
         raise ValueError(f"unsupported QAD task: {args.task}")
-    return runner(args, world_size, search_only, config_path)
+    return runner(args, world_size)

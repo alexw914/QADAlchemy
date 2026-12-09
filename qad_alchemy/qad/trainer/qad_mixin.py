@@ -22,11 +22,9 @@ from qad_alchemy.utils import QUANT_FORMAT_CONFIGS, parse_imgsz
 class QADMixin:
     """Mixin carrying shared ModelOpt calibration, EMA sync, NaN guard, and checkpoint saving."""
 
-    def __init__(self, *, qad_args, world_size, search_only, config_path, **kwargs):
+    def __init__(self, *, qad_args, world_size, **kwargs):
         self.qad_args = qad_args
         self.qad_world_size = world_size
-        self.qad_search_only = search_only
-        self.qad_config_path = config_path
         super().__init__(**kwargs)
 
     def modelopt_format_config(self):
@@ -39,21 +37,19 @@ class QADMixin:
         return None
 
     def apply_quantization(self, loader):
-        if self.qad_args.strategy != "auto":
-            self.quantize_with_config(self.fixed_quantization_config(), loader)
-        elif self.qad_search_only or not self.qad_config_path:
-            self.quantize_with_auto_search(loader)
-        else:
-            config = torch.load(self.qad_config_path, map_location="cpu", weights_only=True)
-            self.quantize_with_config(config, loader)
-
-        LOGGER.info("Quantization summary after applying the selected QAT strategy:")
+        self.quantize_with_config(self.quantization_config(), loader)
+        LOGGER.info("Quantization summary after applying QAT configuration:")
         mtq.print_quant_summary(self.model)
 
-    def build_fixed_quant_config(self, extra_rules=()):
+    def build_quant_config(self, extra_rules=()):
         _, config = self.modelopt_format_config()
         if extra_rules:
             config["quant_cfg"].extend(extra_rules)
+        disabled_layers = getattr(self.qad_args, "disabled_layers", ())
+        if disabled_layers:
+            config["quant_cfg"].extend(
+                {"quantizer_name": pattern, "enable": False} for pattern in disabled_layers
+            )
         return config
 
     def calibration_forward(self, model, loader, stage="max"):
@@ -79,35 +75,6 @@ class QADMixin:
         method = "mse" if self.qad_args.calib_method == "mse" else "max"
         config["algorithm"] = {"method": method, "distributed_sync": self.qad_world_size > 1}
         self.model = mtq.quantize(self.model.eval(), config, forward_loop=forward_loop)
-
-    def run_auto_quantize(self, loader, *, forward_step, score_step, disabled_layers=None):
-        format_name, _ = self.modelopt_format_config()
-        kwargs = {
-            "constraints": {"effective_bits": self.qad_args.effective_bits},
-            "quantization_formats": [format_name],
-            "data_loader": loader,
-            "forward_step": forward_step,
-            "forward_backward_step": score_step,
-            "num_calib_steps": self.qad_args.calib_batches,
-            "num_score_steps": self.qad_args.score_batches,
-            "method": "gradient",
-            "verbose": True,
-        }
-        if disabled_layers:
-            kwargs["disabled_layers"] = list(disabled_layers)
-        self.model, search_state = mtq.auto_quantize(self.model.eval(), **kwargs)
-        self.save_auto_quantize_state(search_state)
-
-    def save_auto_quantize_state(self, search_state):
-        self.model.zero_grad(set_to_none=True)
-        self.model.criterion = None
-        self.save_dir.mkdir(parents=True, exist_ok=True)
-        report = self.save_dir / "auto_quantize_search.pt"
-        torch.save(search_state, report)
-        LOGGER.info(f"Saved AutoQuantize search results to {report}")
-        if self.qad_search_only:
-            config = mtq.get_auto_quantize_config(search_state)
-            torch.save(config, self.qad_config_path)
 
     def _model_train(self):
         super()._model_train()
@@ -163,12 +130,10 @@ class QADMixin:
             "model_task": self.qad_args.task,
             "imgsz": list(parse_imgsz(self.args.imgsz)),
             "quantization": {
-                "strategy": self.qad_args.strategy,
                 "quant_format": self.qad_args.quant_format,
                 "calib_method": self.qad_args.calib_method,
                 "calib_batches": self.qad_args.calib_batches,
-                "effective_bits": self.qad_args.effective_bits if self.qad_args.strategy == "auto" else None,
-                "score_batches": self.qad_args.score_batches if self.qad_args.strategy == "auto" else None,
+                "disabled_layers": list(getattr(self.qad_args, "disabled_layers", ())),
             },
             "library_versions": {
                 "ultralytics": ultralytics.__version__,

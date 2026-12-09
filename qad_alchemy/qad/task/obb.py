@@ -15,7 +15,7 @@ def setup_obb_distillation(trainer, args):
     setup_yolo_distillation(trainer, args, extra_name="kd_angle", extra_kd_fn=_obb_angle_kd)
 
 
-def run_obb_qad(args, world_size, search_only, config_path):
+def run_obb_qad(args, world_size):
     from ..trainer.yolo_trainer import OBBQADTrainer
 
-    return run_yolo_trainer(OBBQADTrainer, args, world_size, search_only, config_path, setup_obb_distillation)
+    return run_yolo_trainer(OBBQADTrainer, args, world_size, setup_obb_distillation)

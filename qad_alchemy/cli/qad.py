@@ -24,6 +24,19 @@ from qad_alchemy.utils import (
 from qad_alchemy.utils.config import parse_stage_args
 
 
+def _normalize_disabled_layers(patterns):
+    normalized = []
+    for raw in patterns or ():
+        pattern = raw.strip()
+        if not pattern:
+            raise ValueError("--disabled-layers patterns must be non-empty")
+        if not any(ch in pattern for ch in "*?[") and not pattern.endswith("_quantizer"):
+            pattern = f"{pattern}.*"
+        if pattern not in normalized:
+            normalized.append(pattern)
+    return normalized
+
+
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
     required = parser.add_argument_group("required arguments")
@@ -59,10 +72,12 @@ def parse_args():
     defaults.add_argument("--calib-method", choices=("max", "mse"))
     defaults.add_argument("--patience", type=nonnegative_int)
     defaults.add_argument("--warmup-epochs", type=nonnegative_float)
-    defaults.add_argument("--strategy", choices=("full", "auto"))
     defaults.add_argument("--quant-format", choices=SUPPORTED_QUANT_FORMATS, help="ModelOpt quantization format")
-    defaults.add_argument("--effective-bits", type=float, help="Auto strategy bit budget")
-    defaults.add_argument("--score-batches", type=positive_int, help="Auto strategy scoring batches")
+    defaults.add_argument(
+        "--disabled-layers",
+        nargs="+",
+        help="Wildcard quantizer or layer patterns to keep in FP32/FP16 (e.g. 'model.22.cv4.*')",
+    )
 
     distill = parser.add_argument_group("distillation (--distill)")
     distill.add_argument("--task-weight", type=nonnegative_float)
@@ -88,11 +103,10 @@ def parse_args():
     args = parse_stage_args(parser, "qad")
     if args.weights.suffix != ".pt" or not args.weights.is_file():
         parser.error("--weights must point to a local FP32 .pt checkpoint")
-    if args.strategy == "auto" and not 8 <= args.effective_bits <= 16:
-        parser.error("--effective-bits must be between 8 and 16")
 
     args.weights = args.weights.resolve()
     try:
+        args.disabled_layers = _normalize_disabled_layers(args.disabled_layers)
         checkpoint = read_checkpoint(
             args.weights, task=args.task, trust_checkpoint=args.trust_checkpoint, task_override=True,
         )
@@ -116,7 +130,7 @@ def parse_args():
         parent = args.weights.parent
         run_name = parent.parent.name if parent.name == "weights" else parent.name
         fmt_suffix = f"-{args.quant_format}" if args.quant_format != "int8" else ""
-        args.name = f"{run_name}-{'qad' if args.distill else 'qat'}{fmt_suffix}-{args.strategy}"
+        args.name = f"{run_name}-{'qad' if args.distill else 'qat'}{fmt_suffix}"
     args.exist_ok = False
     del args.config
     return parser, args, devices

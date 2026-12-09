@@ -20,20 +20,19 @@
 
 通过 `--quant-format` 选择量化精度格式，YOLO 任务默认保护检测头 `dfl.*` 与头部 `*output_quantizer`：
 - **`int8`（默认）**：基于 NVIDIA ModelOpt `mtq.INT8_DEFAULT_CFG`（对称 INT8、权重 per-channel `axis=0`、激活 per-tensor），导出标准 `QuantizeLinear` / `DequantizeLinear`。
-- **`fp8`**：基于 `mtq.FP8_DEFAULT_CFG`（E4M3 浮点量化 `num_bits=(4, 3)`、权重与激活 per-tensor），支持 `full`/`backbone`/`auto` 微调与 `TRT_FP8QuantizeLinear` / `TRT_FP8DequantizeLinear` ONNX 导出。
+- **`fp8`**：基于 `mtq.FP8_DEFAULT_CFG`（E4M3 浮点量化 `num_bits=(4, 3)`、权重与激活 per-tensor），支持 `full`/`auto` 微调与 `TRT_FP8QuantizeLinear` / `TRT_FP8DequantizeLinear` ONNX 导出。
 
 | 策略 | 量化范围 | 实现机制 | 适用场景 |
 | --- | --- | --- | --- |
-| **`full`**（默认） | 全网量化（仅保护 `dfl.*` 与输出量化器） | 对 backbone / neck / head 全部可量化算子插入 Q/DQ | **首选基线**；`detect`/`obb`/`segment`/`classify` 均近无损，加速比最高 |
-| **`backbone`** | 仅量化 backbone，neck 与 head 保持 FP32/FP16 | 按 `model.yaml["backbone"]` 边界禁用后续层量化器 | 头部对量化敏感的任务（如 `pose` 关键点），主干高 FLOPs 全量化，速度与精度均衡 |
-| **`auto`** | 自动混合精度 | `mtq.auto_quantize(method="gradient")` 按 `--effective-bits`（8–16，默认 `12`）参数比特预算自动筛选敏感层 | 追求极致 FP32 对齐度；多卡下先单卡搜索并写出 `auto_quantize_config.pt` 供各 rank 复用 |
+| **`full`**（默认） | 全网量化（仅保护 `dfl.*` 与输出量化器） | 对全网所有可量化算子插入 Q/DQ | **首选基线**；`detect`/`obb`/`segment`/`classify` 均近无损，加速比最高 |
+| **`auto`** | 自动混合精度 | `mtq.auto_quantize(method="gradient")` 按 `--effective-bits`（8–16，默认 `12`）参数比特预算自动筛选敏感层 | 头部对量化敏感的任务或追求极致 FP32 对齐度；多卡下先单卡搜索并写出 `auto_quantize_config.pt` 供各 rank 复用 |
 
 ### 2.1 量化与导出关键参数
 
 | 参数 | 可选值 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `--quant-format` | `int8`、`fp8` | **`int8`** | 未传时自动选择 `int8`；会随策略写入 checkpoint 的 `quantization.quant_format` |
-| `--strategy` | `full`、`backbone`、`auto` | **`full`** | 决定网络量化粒度；逐层启用/禁用状态保存在 `modelopt_state` 中 |
+| `--strategy` | `full`、`auto` | **`full`** | 决定网络量化粒度；逐层启用/禁用状态保存在 `modelopt_state` 中 |
 | `--effective-bits` | `8`–`16` | `12` | 仅 `--strategy auto` 生效；越低量化层越多、越接近 16 则更多敏感层保留高精度 |
 | `--score-batches` | 正整数 | `16` | 仅 `--strategy auto` 生效；用于计算梯度敏感度分数的训练批次数 |
 | `--calib-method` | `max`、`mse` | `max` | 静态 PTQ 初始校准算法（见第三节） |
@@ -44,7 +43,7 @@
 
 导出阶段只需传入 `export.py --weights <qad_best.pt>`，无需重复指定 `--quant-format` 或 `--strategy`：
 1. **自动识别格式**：从 checkpoint 自动读取 `quantization.quant_format`（缺省旧权重自动回退为 `int8`），`int8` 默认导出 `.int8.onnx` 并校验 `QuantizeLinear`/`DequantizeLinear`，`fp8` 默认导出 `.fp8.onnx` 并校验 `TRT_FP8QuantizeLinear`/`TRT_FP8DequantizeLinear`；
-2. **自动恢复粒度**：通过 `mto.restore_from_modelopt_state()` 精确还原训练时的逐层量化配置（`full` / `backbone` / `auto` 混合精度）。
+2. **自动恢复粒度**：通过 `mto.restore_from_modelopt_state()` 精确还原训练时的逐层量化配置（`full` / `auto` 混合精度）。
 
 ---
 
@@ -104,9 +103,8 @@
 
 1. **基线起步**：先跑 `--distill --strategy full`。`detect` / `obb` / `segment` / `classify` 通常可直接达到近无损精度。
 2. **分布与收敛微调（零延迟代价）**：若出现中段 score 抖动或轻度掉点，切换 `--calib-method mse`、提高 `--kd-cls`（如 `2.0`）、降低 `--kd-gamma`（如 `0.5`）并适当延长 `--epochs`（如 `15`）。
-3. **混合精度兜底**：若任务头部对 INT8 极敏感（如 `pose` 关键点 `mAP50-95(P)`），对比 `--strategy backbone` 与 `--strategy auto`（实测见 [qad-tasks-report.md](qad-tasks-report.md) 第三节）：
-   - `backbone` 量化全部主干高 FLOPs 卷积、完整保护 neck/head，在精度恢复与 TensorRT 加速之间最均衡；
-   - `auto`（默认 `12` bit）对齐度最高，但按参数比特预算倾向优先量化深层大参数层；若关注 TensorRT 延迟，可将 `--effective-bits` 压低至 `9–10`。
+3. **混合精度兜底**：若任务头部对 INT8 极敏感（如 `pose` 关键点 `mAP50-95(P)`），切换到 `--strategy auto`（实测见 [qad-tasks-report.md](qad-tasks-report.md) 第三节）：
+   - `auto`（默认 `12` bit）对齐度最高，按参数比特预算与梯度敏感度自动保留敏感层为高精度；若关注 TensorRT 延迟，可将 `--effective-bits` 压低至 `9–10`。
 
 ### 5.3 常用命令示例
 
@@ -126,12 +124,12 @@
   --strategy full --calib-method mse --kd-cls 2.0 --kd-gamma 0.5 \
   --epochs 15 --batch 16 --imgsz 1280 --device 0,1
 
-# 3. Pose 关键点 QAD（推荐 backbone，或 auto 混合精度）
+# 3. Pose 关键点 QAD（推荐 auto 混合精度）
 .venv/bin/python examples/qad.py \
   --data dataset/hand-keypoints/data.yaml \
   --weights runs/pose/hand-keypoints-yolov8s-pose/weights/best.pt \
   --trust-checkpoint --distill \
-  --strategy backbone --epochs 10 --batch 32 --device 0,1
+  --strategy auto --effective-bits 12 --score-batches 16 --epochs 10 --batch 32 --device 0,1
 
 # 4. 图像分类 QAD（默认 INT8，可省略 --quant-format）
 python3 examples/qad.py \

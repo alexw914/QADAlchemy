@@ -8,11 +8,11 @@
 
 | 任务 | 预置模型配置 | 量化精度（`--quant-format`） | 量化粒度（`--strategy`） | ONNX 导出布局（`--format`） |
 | --- | --- | --- | --- | --- |
-| 目标检测（`detect`） | `yolov8s.yaml` | `int8`（默认）、`fp8` | `full`、`backbone`、`auto` | `normal`、`raw`、`nms` |
-| 旋转框检测（`obb`） | `yolov8s-obb.yaml` | `int8`（默认）、`fp8` | `full`、`backbone`、`auto` | `normal`、`raw` |
-| 实例分割（`segment`） | `yolov8s-seg.yaml` | `int8`（默认）、`fp8` | `full`、`backbone`、`auto` | `normal`、`raw` |
-| 姿态与关键点（`pose`） | `yolov8s-pose.yaml` | `int8`（默认）、`fp8` | `full`、`backbone`、`auto` | `normal`、`raw` |
-| 图像分类（`classify`） | `resnet18.yaml`、`mobilenetv3.yaml` | `int8`（默认）、`fp8` | `full`、`backbone`、`auto` | 分类输出（支持动态 batch） |
+| 目标检测（`detect`） | `yolov8s.yaml` | `int8`（默认）、`fp8` | `full`、`auto` | `normal`、`raw`、`nms` |
+| 旋转框检测（`obb`） | `yolov8s-obb.yaml` | `int8`（默认）、`fp8` | `full`、`auto` | `normal`、`raw` |
+| 实例分割（`segment`） | `yolov8s-seg.yaml` | `int8`（默认）、`fp8` | `full`、`auto` | `normal`、`raw` |
+| 姿态与关键点（`pose`） | `yolov8s-pose.yaml` | `int8`（默认）、`fp8` | `full`、`auto` | `normal`、`raw` |
+| 图像分类（`classify`） | `resnet18.yaml`、`mobilenetv3.yaml` | `int8`（默认）、`fp8` | `full`、`auto` | 分类输出（支持动态 batch） |
 
 策略说明与多任务实测对比见[量化与蒸馏策略说明](doc/qad-strategy.md)和[多任务量化测试报告](doc/qad-tasks-report.md)。
 
@@ -31,7 +31,7 @@ pip install -e .
 qad-train --task detect --model config/models/yolov8s.yaml --data /path/to/data.yaml
 # 或：python3 examples/train.py --task detect --model config/models/yolov8s.yaml --data /path/to/data.yaml
 
-# 2. Quantization-Aware Distillation（QAD）微调（--quant-format 默认 int8，可选 fp8；--strategy 可选 full|backbone|auto）
+# 2. Quantization-Aware Distillation（QAD）微调（--quant-format 默认 int8，可选 fp8；--strategy 可选 full|auto）
 qad-finetune --weights runs/detect/<exp>/weights/best.pt --data /path/to/data.yaml --trust-checkpoint --distill
 # 或：python3 examples/qad.py --weights runs/detect/<exp>/weights/best.pt --data /path/to/data.yaml --trust-checkpoint --distill
 

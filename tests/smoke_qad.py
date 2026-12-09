@@ -86,7 +86,7 @@ def main():
     parser.add_argument("--device", default="0")
     parser.add_argument("--work-dir", required=True, type=Path, help="A new directory for images and outputs")
     parser.add_argument("--task", choices=TASKS, action="append")
-    parser.add_argument("--strategy", choices=("full", "backbone", "auto"), default="full")
+    parser.add_argument("--strategy", choices=("full", "auto"), default="full")
     parser.add_argument("--quant-format", choices=("int8", "fp8"), default="int8")
     args = parser.parse_args()
     directory = args.work_dir.resolve()

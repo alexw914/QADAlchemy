@@ -52,17 +52,6 @@ class QADMixin:
 
     def build_fixed_quant_config(self, extra_rules=()):
         _, config = self.modelopt_format_config()
-        if self.qad_args.strategy == "backbone":
-            model_layer_count = len(self.model.model)
-            backbone_boundary = len(self.model.yaml["backbone"])
-            if not 0 < backbone_boundary < model_layer_count:
-                raise ValueError(
-                    f"Invalid backbone boundary {backbone_boundary} for {model_layer_count} top-level layers"
-                )
-            config["quant_cfg"].extend(
-                {"quantizer_name": f"model.{index}.*", "enable": False}
-                for index in range(backbone_boundary, model_layer_count)
-            )
         if extra_rules:
             config["quant_cfg"].extend(extra_rules)
         return config

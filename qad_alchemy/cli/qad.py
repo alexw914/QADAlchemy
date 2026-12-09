@@ -59,7 +59,7 @@ def parse_args():
     defaults.add_argument("--calib-method", choices=("max", "mse"))
     defaults.add_argument("--patience", type=nonnegative_int)
     defaults.add_argument("--warmup-epochs", type=nonnegative_float)
-    defaults.add_argument("--strategy", choices=("full", "backbone", "auto"))
+    defaults.add_argument("--strategy", choices=("full", "auto"))
     defaults.add_argument("--quant-format", choices=SUPPORTED_QUANT_FORMATS, help="ModelOpt quantization format")
     defaults.add_argument("--effective-bits", type=float, help="Auto strategy bit budget")
     defaults.add_argument("--score-batches", type=positive_int, help="Auto strategy scoring batches")

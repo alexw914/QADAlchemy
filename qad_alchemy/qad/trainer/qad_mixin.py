@@ -15,7 +15,7 @@ from torch import nn
 from ultralytics.utils import LOGGER, RANK
 from ultralytics.utils.torch_utils import unwrap_model
 
-from qad_alchemy.checkpoint import QAD_SCHEMA_VERSION
+from qad_alchemy.utils.checkpoint import QAD_SCHEMA_VERSION
 from qad_alchemy.utils import QUANT_FORMAT_CONFIGS, parse_imgsz
 
 

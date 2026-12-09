@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from qad_alchemy.checkpoint import checkpoint_quant_format, read_checkpoint
+from qad_alchemy.utils.checkpoint import checkpoint_quant_format, read_checkpoint
 
 QUANTIZED_ONNX_OPS = {
     "int8": {"QuantizeLinear", "DequantizeLinear"},

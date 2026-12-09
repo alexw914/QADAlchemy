@@ -154,3 +154,11 @@ def fold_logit_affine(model, a_vec, b_vec):
 
 def has_nontrivial_affine(a_vec, b_vec, tol=1e-4):
     return any(abs(a - 1.0) > tol for a in a_vec) or any(abs(b) > tol for b in b_vec)
+
+
+def get_alignment(task):
+    import importlib
+
+    if task not in {"detect", "obb", "segment", "pose"}:
+        raise ValueError(f"alignment evaluation is not supported for task {task!r}")
+    return importlib.import_module(f".{task}", __package__)

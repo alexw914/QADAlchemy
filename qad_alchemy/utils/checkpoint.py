@@ -5,7 +5,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from pickle import UnpicklingError
 
-from qad_alchemy.utils import QUANT_FORMAT_CONFIGS, TASK_IMGSZ, infer_task_from_weights, parse_imgsz
+from .default import QUANT_FORMAT_CONFIGS, TASK_IMGSZ
+from .validate import infer_task_from_weights, parse_imgsz
 
 QAD_SCHEMA_VERSION = 1
 QAD_STATE_KEYS = {"modelopt_state", "model_state_dict"}

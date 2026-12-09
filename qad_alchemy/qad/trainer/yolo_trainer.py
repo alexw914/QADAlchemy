@@ -15,7 +15,7 @@ from ultralytics.utils import LOCAL_RANK, LOGGER
 from ultralytics.utils.checks import check_imgsz
 from ultralytics.utils.torch_utils import torch_distributed_zero_first, unwrap_model
 
-from ..alignment import (
+from ..alignment.common import (
     alignment_fitness,
     alignment_stats,
     fit_logit_affine,

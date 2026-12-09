@@ -4,7 +4,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from qad_alchemy.checkpoint import read_checkpoint
+from qad_alchemy.utils.checkpoint import read_checkpoint
 from qad_alchemy.qad import QAD_RUNNERS, dispatch_qad_main, run_training
 from qad_alchemy.utils import (
     QAD_DEFAULTS,

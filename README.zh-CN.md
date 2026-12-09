@@ -51,7 +51,7 @@ python3 tests/smoke_qad.py --device cpu --work-dir /tmp/qad-smoke
 
 | 组件 / 目录 | 用途 |
 | --- | --- |
-| `qad_alchemy/` | 核心包（`import qad_alchemy`）：`qad_alchemy/cli/`（CLI 入口）、`qad_alchemy/qad/`（任务、对齐、Trainer）、`qad_alchemy/export/`（导出与检查）、`qad_alchemy/utils/`（配置与通用工具） |
+| `qad_alchemy/` | 核心包（`import qad_alchemy`）：`qad_alchemy/cli/`（CLI 入口）、`qad_alchemy/qad/`（任务、对齐、Trainer）、`qad_alchemy/export/`（导出与检查）、`qad_alchemy/utils/`（checkpoint、配置与通用工具） |
 | `examples/` | 示例脚本（`train.py`、`qad.py`、`export.py`），演示按包调用方式 |
 | `qad-train` / `qad-finetune` / `qad-export` | 安装包后提供的命令行入口（对应 `qad_alchemy.cli.{train,qad,export}:main`） |
 | `config/models/` | 五类任务的模型结构 YAML 配置 |

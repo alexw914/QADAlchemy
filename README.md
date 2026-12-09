@@ -51,7 +51,7 @@ python3 tests/smoke_qad.py --device cpu --work-dir /tmp/qad-smoke
 
 | Component / Path | Purpose |
 | --- | --- |
-| `qad_alchemy/` | Core package (`import qad_alchemy`): `qad_alchemy/cli/` (CLI entrypoints), `qad_alchemy/qad/` (tasks, alignment, trainers), `qad_alchemy/export/` (ONNX export & checks), `qad_alchemy/utils/` (config & helpers) |
+| `qad_alchemy/` | Core package (`import qad_alchemy`): `qad_alchemy/cli/` (CLI entrypoints), `qad_alchemy/qad/` (tasks, alignment, trainers), `qad_alchemy/export/` (ONNX export & checks), `qad_alchemy/utils/` (checkpoints, config & helpers) |
 | `examples/` | Runnable example scripts (`train.py`, `qad.py`, `export.py`) demonstrating package usage |
 | `qad-train` / `qad-finetune` / `qad-export` | Console scripts installed by `pip install .` (mapping to `qad_alchemy.cli.{train,qad,export}:main`) |
 | `config/models/` | Model architecture YAML configs across all five tasks |

@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from qad_alchemy.checkpoint import read_checkpoint
+from qad_alchemy.utils.checkpoint import read_checkpoint
 from qad_alchemy.utils import TASK_IMGSZ, parse_imgsz
 
 from .task.classify import export_classify_onnx, export_classify_qad_onnx, load_classifier

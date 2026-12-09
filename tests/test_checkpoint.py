@@ -5,7 +5,7 @@ from pickle import UnpicklingError
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from qad_alchemy.checkpoint import read_checkpoint
+from qad_alchemy.utils.checkpoint import read_checkpoint
 from qad_alchemy.export import EXPORTERS, export_model
 
 

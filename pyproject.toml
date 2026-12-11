@@ -26,15 +26,6 @@ qad-train = "qadalchemy.cli.train:main"
 qad-finetune = "qadalchemy.cli.qad:main"
 qad-export = "qadalchemy.cli.export:main"
 
-[tool.ruff]
-target-version = "py312"
-line-length = 88
-
-[tool.ruff.format]
-quote-style = "double"
-indent-style = "space"
-line-ending = "auto"
-
 [tool.setuptools.packages.find]
 include = ["qadalchemy", "qadalchemy.*"]
 namespaces = true

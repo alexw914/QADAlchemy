@@ -49,14 +49,6 @@ python3 -m unittest discover -s tests -v
 python3 tests/smoke_qad.py --device cpu --work-dir /tmp/qad-smoke
 ```
 
-## Python 格式化
-
-在仓库根目录运行 Ruff。`pyproject.toml` 中的格式规则使用 88 字符行宽、双引号、空格缩进，并自动检测换行符。CI 通过 `format --check` 校验格式。
-
-```bash
-uvx ruff@0.15.0 format qadalchemy examples tools tests
-```
-
 ## 模块与目录
 
 | 组件 / 目录 | 用途 |

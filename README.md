@@ -49,14 +49,6 @@ python3 -m unittest discover -s tests -v
 python3 tests/smoke_qad.py --device cpu --work-dir /tmp/qad-smoke
 ```
 
-## Python Formatting
-
-Run Ruff from the repository root. The formatter settings in `pyproject.toml` specify an 88-character line width, double quotes, spaces for indentation, and automatic line-ending detection. CI verifies formatting with `format --check`.
-
-```bash
-uvx ruff@0.15.0 format qadalchemy examples tools tests
-```
-
 ## Modules and Tools
 
 | Component / Path | Purpose |

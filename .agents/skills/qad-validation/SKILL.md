@@ -1,6 +1,6 @@
 ---
 name: qad-validation
-description: 在 QADAlchemy (qad-alchemy) 中通过子代理编排执行 FP32/INT8/FP8 QAD 模型的 ONNX 导出、HybridRT TensorRT 配置生成与推理验证、5 类任务精度一致性对比，以及 score 分布、错误案例和层敏感度分析。用户说“验证”“跑验证”“重新验证”“HRT 验证”“对比量化结果”或请求上述分析时使用。明确要求单元测试或代码检查时按对应任务执行。
+description: 在 QADAlchemy (qadalchemy) 中通过子代理编排执行 FP32/INT8/FP8 QAD 模型的 ONNX 导出、HybridRT TensorRT 配置生成与推理验证、5 类任务精度一致性对比，以及 score 分布、错误案例和层敏感度分析。用户说“验证”“跑验证”“重新验证”“HRT 验证”“对比量化结果”或请求上述分析时使用。明确要求单元测试或代码检查时按对应任务执行。
 ---
 
 # QAD 模型验证（子代理编排 · TensorRT + HybridRT）
@@ -14,7 +14,7 @@ description: 在 QADAlchemy (qad-alchemy) 中通过子代理编排执行 FP32/IN
 进入验证流程时，**主 Agent 负责输入校验、资源分配与最终汇总，具体执行直接通过子代理启动**，避免训练/推理日志和中间诊断报告挤占主会话上下文：
 
 - **单任务 / 单阶段验证**：调用 `define_subagent`（`EnableWriteTools=true`，只读检查可用 `research`）+ `invoke_subagent`（或 `TypeName="self"`）启动对应角色子代理完成任务并回传结构化摘要。
-- **多任务 / 多阶段全流程验证**：优先通过 `run_workflow` 执行 [scripts/validate_workflow.py](scripts/validate_workflow.py)（传入本次验证 `Args`），或按任务并行拉起多个 `invoke_subagent`。
+- **多任务 / 多阶段全流程验证**：优先通过 `run_workflow` 执行 [scripts/validate_workflow.workflow](scripts/validate_workflow.workflow)（传入本次验证 `Args`），或按任务并行拉起多个 `invoke_subagent`。
 - **GPU 互斥约束**：同一台 GPU 主机上的 `trtexec` 构建与 `hrt-validate` 推理必须串行（`pipeline`）或按卡号隔离（`CUDA_VISIBLE_DEVICES=0/1`）；ONNX 结构检查、配置生成与结果诊断分析可安全并行（`parallel`）。
 
 | 阶段 / 主题 | 内容 | 操作指南 |

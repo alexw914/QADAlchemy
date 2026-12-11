@@ -25,11 +25,11 @@
 
 ## 3. 多任务全流程启动（`run_workflow`）
 
-多模型（例如 5 类任务全回归）或需要三阶段流水线执行时，调用 `run_workflow` 并指向 [scripts/validate_workflow.py](../scripts/validate_workflow.py)：
+多模型（例如 5 类任务全回归）或需要三阶段流水线执行时，调用 `run_workflow` 并指向 [scripts/validate_workflow.workflow](../scripts/validate_workflow.workflow)：
 
 ```json
 {
-  "ScriptPath": "/abs/path/to/QADAlchemy/.agents/skills/qad-validation/scripts/validate_workflow.py",
+  "ScriptPath": "/abs/path/to/QADAlchemy/.agents/skills/qad-validation/scripts/validate_workflow.workflow",
   "Description": "Run QAD export, HybridRT TRT validation, and result analysis across tasks",
   "Args": {
     "batch_dir": "record/validation_20261202",

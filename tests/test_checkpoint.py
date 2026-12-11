@@ -5,8 +5,8 @@ from pickle import UnpicklingError
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from qad_alchemy.utils.checkpoint import read_checkpoint
-from qad_alchemy.export import EXPORTERS, export_model
+from qadalchemy.utils.checkpoint import read_checkpoint
+from qadalchemy.export import EXPORTERS, export_model
 
 
 def qad_payload(task):
@@ -86,14 +86,19 @@ class CheckpointTest(unittest.TestCase):
         self.load.side_effect = [UnpicklingError("serialized model")]
         with self.assertRaisesRegex(ValueError, "trust-checkpoint"):
             read_checkpoint(self.weights)
-        self.load.assert_called_once_with(self.weights.resolve(), map_location="cpu", weights_only=True)
+        self.load.assert_called_once_with(
+            self.weights.resolve(), map_location="cpu", weights_only=True
+        )
 
         self.load.reset_mock(side_effect=True)
         self.load.side_effect = [UnpicklingError("serialized model"), {"model": model}]
         checkpoint = read_checkpoint(self.weights, trust_checkpoint=True)
         self.assertEqual(checkpoint.task, "classify")
         self.assertFalse(checkpoint.is_quantized)
-        self.assertEqual([call.kwargs["weights_only"] for call in self.load.call_args_list], [True, False])
+        self.assertEqual(
+            [call.kwargs["weights_only"] for call in self.load.call_args_list],
+            [True, False],
+        )
 
     def test_invalid_schema_and_task_mismatch(self):
         self.load.return_value = {**qad_payload("detect"), "schema_version": 2}
@@ -110,12 +115,18 @@ class CheckpointTest(unittest.TestCase):
 
     def test_export_uses_schema_size_and_reuses_payload(self):
         self.load.return_value = qad_payload("detect")
-        self.load.return_value["logit_affine"] = {"folded": True, "a": [1.25], "b": [-0.1]}
+        self.load.return_value["logit_affine"] = {
+            "folded": True,
+            "a": [1.25],
+            "b": [-0.1],
+        }
         qad_handler = Mock()
         with patch.dict(EXPORTERS, {("detect", "onnx"): (Mock(), Mock(), qad_handler)}):
             fp32, qdq = export_model(self.weights)
         self.load.assert_called_once()
-        self.assertEqual(qad_handler.call_args.args, (self.weights, fp32, qdq, (64, 96)))
+        self.assertEqual(
+            qad_handler.call_args.args, (self.weights, fp32, qdq, (64, 96))
+        )
         self.assertIs(qad_handler.call_args.kwargs["payload"], self.load.return_value)
         self.assertIsNone(fp32)
         self.assertEqual(qdq.name, "renamed.int8.onnx")
@@ -137,31 +148,46 @@ class CheckpointTest(unittest.TestCase):
         self.load.return_value = qad_payload("classify")
         comparison = self.weights.with_name("comparison.onnx")
         qad_handler = Mock()
-        with patch.dict(EXPORTERS, {("classify", "onnx"): (Mock(), Mock(), qad_handler)}):
+        with patch.dict(
+            EXPORTERS, {("classify", "onnx"): (Mock(), Mock(), qad_handler)}
+        ):
             fp32, qdq = export_model(self.weights, fp32_output=comparison)
             with self.assertRaisesRegex(ValueError, "distinct"):
-                export_model(self.weights, fp32_output=comparison, qdq_output=comparison)
+                export_model(
+                    self.weights, fp32_output=comparison, qdq_output=comparison
+                )
         self.assertEqual(fp32, comparison)
         qad_handler.assert_called_once_with(
-            self.weights, fp32, qdq, (64, 96), payload=self.load.return_value,
-            options=qad_handler.call_args.kwargs["options"], trust_checkpoint=False,
+            self.weights,
+            fp32,
+            qdq,
+            (64, 96),
+            payload=self.load.return_value,
+            options=qad_handler.call_args.kwargs["options"],
+            trust_checkpoint=False,
         )
 
     def test_fp32_export_passes_the_loaded_model_payload(self):
         payload = {"model": SimpleNamespace(task="classify")}
         self.load.side_effect = [UnpicklingError("serialized model"), payload]
         load_model, fp32_handler = Mock(), Mock()
-        with patch.dict(EXPORTERS, {("classify", "onnx"): (load_model, fp32_handler, Mock())}):
+        with patch.dict(
+            EXPORTERS, {("classify", "onnx"): (load_model, fp32_handler, Mock())}
+        ):
             fp32, qdq = export_model(self.weights, 64, trust_checkpoint=True)
         self.assertEqual(self.load.call_count, 2)
         load_model.assert_called_once_with(self.weights, payload=payload)
-        self.assertEqual(fp32_handler.call_args.args, (load_model.return_value, fp32, (64, 64)))
+        self.assertEqual(
+            fp32_handler.call_args.args, (load_model.return_value, fp32, (64, 64))
+        )
         self.assertIsNone(qdq)
 
     def test_export_can_override_task_from_schema(self):
         self.load.return_value = qad_payload("detect")
         qad_handler = Mock()
-        with patch.dict(EXPORTERS, {("classify", "onnx"): (Mock(), Mock(), qad_handler)}):
+        with patch.dict(
+            EXPORTERS, {("classify", "onnx"): (Mock(), Mock(), qad_handler)}
+        ):
             export_model(self.weights, task="classify")
         qad_handler.assert_called_once()
 
@@ -170,10 +196,14 @@ class CheckpointTest(unittest.TestCase):
             with self.subTest(task=task):
                 self.load.return_value = qad_payload(task)
                 qad_handler = Mock()
-                with patch.dict(EXPORTERS, {(task, "onnx"): (Mock(), Mock(), qad_handler)}):
+                with patch.dict(
+                    EXPORTERS, {(task, "onnx"): (Mock(), Mock(), qad_handler)}
+                ):
                     export_model(self.weights, layout="raw")
                     self.assertEqual(qad_handler.call_args.kwargs["layout"], "raw")
-                    with self.assertRaisesRegex(ValueError, "only supported for detect"):
+                    with self.assertRaisesRegex(
+                        ValueError, "only supported for detect"
+                    ):
                         export_model(self.weights, layout="nms")
         self.load.return_value = qad_payload("classify")
         with self.assertRaisesRegex(ValueError, "not supported for classify"):

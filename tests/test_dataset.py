@@ -4,7 +4,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from qad_alchemy.utils.validate import has_test_split
+from qadalchemy.utils.validate import has_test_split
 
 
 class TestSplitTest(unittest.TestCase):
@@ -25,12 +25,21 @@ class TestSplitTest(unittest.TestCase):
             present.mkdir()
             for task in ("detect", "obb", "segment", "pose"):
                 with self.subTest(task=task):
-                    check = Mock(side_effect=[
-                        {"test": None},
-                        {"test": str(present)},
-                        {"test": [str(present), str(present / "missing")]},
-                    ])
-                    with patch.dict("sys.modules", {"ultralytics.data.utils": SimpleNamespace(check_det_dataset=check)}):
+                    check = Mock(
+                        side_effect=[
+                            {"test": None},
+                            {"test": str(present)},
+                            {"test": [str(present), str(present / "missing")]},
+                        ]
+                    )
+                    with patch.dict(
+                        "sys.modules",
+                        {
+                            "ultralytics.data.utils": SimpleNamespace(
+                                check_det_dataset=check
+                            )
+                        },
+                    ):
                         self.assertFalse(has_test_split(dataset, task))
                         self.assertTrue(has_test_split(dataset, task))
                         self.assertFalse(has_test_split(dataset, task))

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Compare HRT/YOLO keypoint predictions using PCK, pixel error, and COCO/uniform OKS metrics."""
+
 from __future__ import annotations
 
 import argparse
@@ -10,9 +11,17 @@ from typing import Any
 import numpy as np
 
 try:
-    from .compare_detect_results import detection_metrics, load_images, reference_agreement
+    from .compare_detect_results import (
+        detection_metrics,
+        load_images,
+        reference_agreement,
+    )
 except ImportError:  # Executed directly as a standalone script.
-    from compare_detect_results import detection_metrics, load_images, reference_agreement
+    from compare_detect_results import (
+        detection_metrics,
+        load_images,
+        reference_agreement,
+    )
 
 
 def _box_iou(a: dict[str, Any], b: dict[str, Any]) -> float:
@@ -20,19 +29,45 @@ def _box_iou(a: dict[str, Any], b: dict[str, Any]) -> float:
     ax2, ay2 = ax1 + float(a["width"]), ay1 + float(a["height"])
     bx1, by1 = float(b["x"]), float(b["y"])
     bx2, by2 = bx1 + float(b["width"]), by1 + float(b["height"])
-    inter = max(0.0, min(ax2, bx2) - max(ax1, bx1)) * max(0.0, min(ay2, by2) - max(ay1, by1))
-    union = max(0.0, ax2 - ax1) * max(0.0, ay2 - ay1) + max(0.0, bx2 - bx1) * max(0.0, by2 - by1) - inter
+    inter = max(0.0, min(ax2, bx2) - max(ax1, bx1)) * max(
+        0.0, min(ay2, by2) - max(ay1, by1)
+    )
+    union = (
+        max(0.0, ax2 - ax1) * max(0.0, ay2 - ay1)
+        + max(0.0, bx2 - bx1) * max(0.0, by2 - by1)
+        - inter
+    )
     return inter / union if union > 0 else 0.0
 
 
 # COCO's per-joint standard deviations for the conventional 17-joint order.
-COCO_KEYPOINT_SIGMAS = np.asarray([
-    .026, .025, .025, .035, .035, .079, .079, .072, .072,
-    .062, .062, .107, .107, .087, .087, .089, .089,
-], dtype=float)
+COCO_KEYPOINT_SIGMAS = np.asarray(
+    [
+        0.026,
+        0.025,
+        0.025,
+        0.035,
+        0.035,
+        0.079,
+        0.079,
+        0.072,
+        0.072,
+        0.062,
+        0.062,
+        0.107,
+        0.107,
+        0.087,
+        0.087,
+        0.089,
+        0.089,
+    ],
+    dtype=float,
+)
 
 
-def resolve_keypoint_sigmas(count: int, sigmas: np.ndarray | list[float] | None = None) -> np.ndarray:
+def resolve_keypoint_sigmas(
+    count: int, sigmas: np.ndarray | list[float] | None = None
+) -> np.ndarray:
     """Resolve per-keypoint OKS sigmas: custom > COCO-17 > uniform 1/count."""
     if sigmas is not None:
         arr = np.asarray(sigmas, dtype=float)
@@ -49,7 +84,9 @@ def pose_confidence(prediction: dict[str, Any]) -> float:
     raw_score = prediction.get("score")
     if raw_score is not None and 0.0 < float(raw_score) < 1.0:
         return float(raw_score)
-    scores = [float(point[2]) for point in prediction.get("keypoints", []) if len(point) >= 3]
+    scores = [
+        float(point[2]) for point in prediction.get("keypoints", []) if len(point) >= 3
+    ]
     return float(np.mean(scores)) if scores else float(raw_score or 0.0)
 
 
@@ -75,8 +112,14 @@ def object_keypoint_oks(
             continue
         dx = float(pred[i][0]) - float(gt[i][0])
         dy = float(pred[i][1]) - float(gt[i][1])
-        variance = (2 * sigma_arr[i]) ** 2 if len(sigma_arr) == len(COCO_KEYPOINT_SIGMAS) and sigmas is None else (sigma_arr[i] ** 2)
-        errors.append(float(np.exp(-(dx * dx + dy * dy) / (2 * area * variance + 1e-9))))
+        variance = (
+            (2 * sigma_arr[i]) ** 2
+            if len(sigma_arr) == len(COCO_KEYPOINT_SIGMAS) and sigmas is None
+            else (sigma_arr[i] ** 2)
+        )
+        errors.append(
+            float(np.exp(-(dx * dx + dy * dy) / (2 * area * variance + 1e-9)))
+        )
     return float(np.mean(errors))
 
 
@@ -93,10 +136,14 @@ def _ap101(tp: list[int], fp: list[int], total_gt: int) -> float | None:
     precision = np.concatenate(([0.0], precision, [0.0]))
     for index in range(len(precision) - 2, -1, -1):
         precision[index] = max(precision[index], precision[index + 1])
-    return float(np.mean([
-        np.max(precision[recall >= target], initial=0.0)
-        for target in np.linspace(0.0, 1.0, 101)
-    ]))
+    return float(
+        np.mean(
+            [
+                np.max(precision[recall >= target], initial=0.0)
+                for target in np.linspace(0.0, 1.0, 101)
+            ]
+        )
+    )
 
 
 def keypoint_map_metrics(
@@ -119,19 +166,28 @@ def keypoint_map_metrics(
         }
     kpt_count = next(iter(keypoint_counts))
     sigma_arr = resolve_keypoint_sigmas(kpt_count, sigmas)
-    thresholds = [round(.50 + .05 * index, 2) for index in range(10)]
+    thresholds = [round(0.50 + 0.05 * index, 2) for index in range(10)]
     ground_truth = {
-        name: [box for box in image.get("results", [])
-               if any(len(point) < 3 or float(point[2]) > 0 for point in box.get("keypoints", []))]
+        name: [
+            box
+            for box in image.get("results", [])
+            if any(
+                len(point) < 3 or float(point[2]) > 0
+                for point in box.get("keypoints", [])
+            )
+        ]
         for name, image in labels.items()
     }
     total_gt = sum(map(len, ground_truth.values()))
     candidates = sorted(
-        ((pose_confidence(box), name, box)
-         for name, image in predictions.items()
-         for box in image.get("results", [])
-         if float(box.get("score", 0)) >= score_threshold),
-        key=lambda item: item[0], reverse=True,
+        (
+            (pose_confidence(box), name, box)
+            for name, image in predictions.items()
+            for box in image.get("results", [])
+            if float(box.get("score", 0)) >= score_threshold
+        ),
+        key=lambda item: item[0],
+        reverse=True,
     )
     aps: dict[str, float | None] = {}
     for threshold in thresholds:
@@ -155,7 +211,9 @@ def keypoint_map_metrics(
     return {
         "supported": True,
         "keypoint_count": kpt_count,
-        "sigma_scheme": "custom" if sigmas is not None else ("coco17" if kpt_count == 17 else f"uniform_1/{kpt_count}"),
+        "sigma_scheme": "custom"
+        if sigmas is not None
+        else ("coco17" if kpt_count == 17 else f"uniform_1/{kpt_count}"),
         "ranking_score": "mean of per-keypoint confidence scores",
         "ground_truth_poses": total_gt,
         "predictions": len(candidates),
@@ -210,17 +268,32 @@ def keypoint_oks_agreement(
     vis_errs: list[float] = []
     for name, image in predictions.items():
         pairs = _match_pose_pairs(
-            image.get("results", []), reference[name].get("results", []),
-            score_threshold=score_threshold, iou_threshold=iou_threshold,
+            image.get("results", []),
+            reference[name].get("results", []),
+            score_threshold=score_threshold,
+            iou_threshold=iou_threshold,
         )
         for pred, target in pairs:
             oks_values.append(object_keypoint_oks(pred, target, sigmas=sigmas))
             pk, tk = pred.get("keypoints", []), target.get("keypoints", [])
             count = min(len(pk), len(tk))
-            scale = float(np.sqrt(max(float(target.get("width", 1.0)) * float(target.get("height", 1.0)), 1.0)))
+            scale = float(
+                np.sqrt(
+                    max(
+                        float(target.get("width", 1.0))
+                        * float(target.get("height", 1.0)),
+                        1.0,
+                    )
+                )
+            )
             for i in range(count):
                 if len(pk[i]) >= 2 and len(tk[i]) >= 2:
-                    dist = float(np.hypot(float(pk[i][0]) - float(tk[i][0]), float(pk[i][1]) - float(tk[i][1])))
+                    dist = float(
+                        np.hypot(
+                            float(pk[i][0]) - float(tk[i][0]),
+                            float(pk[i][1]) - float(tk[i][1]),
+                        )
+                    )
                     l2_px.append(dist)
                     norm_errs.append(dist / scale)
                 if len(pk[i]) >= 3 and len(tk[i]) >= 3:
@@ -234,9 +307,9 @@ def keypoint_oks_agreement(
         "matched_instances": int(values.size),
         "mean_oks": float(np.mean(values)) if values.size else None,
         "median_oks": float(np.median(values)) if values.size else None,
-        "fraction_oks_ge_0_50": float(np.mean(values >= .50)) if values.size else None,
-        "fraction_oks_ge_0_75": float(np.mean(values >= .75)) if values.size else None,
-        "fraction_oks_ge_0_90": float(np.mean(values >= .90)) if values.size else None,
+        "fraction_oks_ge_0_50": float(np.mean(values >= 0.50)) if values.size else None,
+        "fraction_oks_ge_0_75": float(np.mean(values >= 0.75)) if values.size else None,
+        "fraction_oks_ge_0_90": float(np.mean(values >= 0.90)) if values.size else None,
         "kpt_l2_px_mean": float(np.mean(l2_arr)) if l2_arr.size else None,
         "kpt_l2_px_median": float(np.median(l2_arr)) if l2_arr.size else None,
         "kpt_l2_px_p95": float(np.quantile(l2_arr, 0.95)) if l2_arr.size else None,
@@ -262,8 +335,11 @@ def compare_keypoints(
         for image in images.values()
         for box in image.get("results", [])
     )
-    metrics = (detection_metrics(predictions, labels, score_threshold, iou_threshold)
-               if has_person_boxes else {})
+    metrics = (
+        detection_metrics(predictions, labels, score_threshold, iou_threshold)
+        if has_person_boxes
+        else {}
+    )
     return {
         "score_threshold": score_threshold,
         "box_iou_threshold": iou_threshold,
@@ -271,13 +347,18 @@ def compare_keypoints(
             key: metrics.get(key)
             for key in ("precision", "recall", "f1", "map50", "map50_95", "per_class")
         },
-        "keypoints": metrics.get("pose", {
-            "ground_truth_keypoints": 0,
-            "matched_keypoints": 0,
-            "pck_0_05_bbox_diagonal": None,
-            "mean_keypoint_pixel_error": None,
-        }),
-        "keypoint_oks": keypoint_map_metrics(predictions, labels, score_threshold=0.0, sigmas=sigmas),
+        "keypoints": metrics.get(
+            "pose",
+            {
+                "ground_truth_keypoints": 0,
+                "matched_keypoints": 0,
+                "pck_0_05_bbox_diagonal": None,
+                "mean_keypoint_pixel_error": None,
+            },
+        ),
+        "keypoint_oks": keypoint_map_metrics(
+            predictions, labels, score_threshold=0.0, sigmas=sigmas
+        ),
     }
 
 
@@ -285,11 +366,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--prediction", type=Path, required=True)
     parser.add_argument("--ground-truth", type=Path, default=None)
-    parser.add_argument("--reference", type=Path, help="Optional FP32 result for INT8 agreement")
+    parser.add_argument(
+        "--reference", type=Path, help="Optional FP32 result for INT8 agreement"
+    )
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--score-threshold", type=float, default=0.25)
     parser.add_argument("--iou-threshold", type=float, default=0.5)
-    parser.add_argument("--sigmas", type=str, default=None, help="Optional comma-separated OKS sigmas")
+    parser.add_argument(
+        "--sigmas", type=str, default=None, help="Optional comma-separated OKS sigmas"
+    )
     args = parser.parse_args()
     if args.ground_truth is None and args.reference is None:
         parser.error("at least one of --ground-truth or --reference is required")
@@ -304,7 +389,11 @@ def main() -> None:
     if labels is not None:
         report["ground_truth"] = str(args.ground_truth)
         report["metrics"] = compare_keypoints(
-            predictions, labels, args.score_threshold, args.iou_threshold, sigmas=sigmas,
+            predictions,
+            labels,
+            args.score_threshold,
+            args.iou_threshold,
+            sigmas=sigmas,
         )
     if args.reference:
         reference = load_images(args.reference)
@@ -313,27 +402,42 @@ def main() -> None:
         report["reference"] = str(args.reference)
         if labels is not None:
             report["reference_metrics"] = compare_keypoints(
-                reference, labels, args.score_threshold, args.iou_threshold, sigmas=sigmas,
+                reference,
+                labels,
+                args.score_threshold,
+                args.iou_threshold,
+                sigmas=sigmas,
             )
         report["prediction_run_agreement"] = reference_agreement(
             predictions, reference, args.score_threshold, args.iou_threshold
         )
         report["reference_oks_agreement"] = keypoint_oks_agreement(
-            predictions, reference, score_threshold=args.score_threshold,
-            iou_threshold=args.iou_threshold, sigmas=sigmas,
+            predictions,
+            reference,
+            score_threshold=args.score_threshold,
+            iou_threshold=args.iou_threshold,
+            sigmas=sigmas,
         )
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    args.output.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
     metrics = report.get("metrics") or {}
-    print(json.dumps({
-        "task": report["task"],
-        "num_images": report["num_images"],
-        "person_detection": metrics.get("person_detection"),
-        "keypoints": metrics.get("keypoints"),
-        "keypoint_oks": metrics.get("keypoint_oks"),
-        "reference_oks_agreement": report.get("reference_oks_agreement"),
-        "output": str(args.output),
-    }, ensure_ascii=False, indent=2))
+    print(
+        json.dumps(
+            {
+                "task": report["task"],
+                "num_images": report["num_images"],
+                "person_detection": metrics.get("person_detection"),
+                "keypoints": metrics.get("keypoints"),
+                "keypoint_oks": metrics.get("keypoint_oks"),
+                "reference_oks_agreement": report.get("reference_oks_agreement"),
+                "output": str(args.output),
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
 
 
 if __name__ == "__main__":

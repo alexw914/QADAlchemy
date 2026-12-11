@@ -11,7 +11,7 @@ _TOOLKIT_ROOT = str(Path(__file__).resolve().parents[2])
 if _TOOLKIT_ROOT not in sys.path:
     sys.path.insert(0, _TOOLKIT_ROOT)
 
-from qad_alchemy.utils import WORKSPACE
+from qadalchemy.utils import WORKSPACE
 
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp"}
 
@@ -42,29 +42,41 @@ def resolve_split_images(config: dict[str, Any], root: Path, split: str) -> list
         if not path.is_absolute():
             path = root / path
         if path.is_dir():
-            images.extend(p for p in path.rglob("*") if p.is_file() and p.suffix.lower() in IMAGE_SUFFIXES)
+            images.extend(
+                p
+                for p in path.rglob("*")
+                if p.is_file() and p.suffix.lower() in IMAGE_SUFFIXES
+            )
         elif path.is_file() and path.suffix.lower() == ".txt":
             for line in path.read_text(encoding="utf-8").splitlines():
                 line = line.strip()
                 if not line:
                     continue
                 item = Path(line)
-                candidates = [item] if item.is_absolute() else [path.parent / item, root / item]
+                candidates = (
+                    [item] if item.is_absolute() else [path.parent / item, root / item]
+                )
                 found = next((c for c in candidates if c.is_file()), None)
                 if found is None:
-                    raise FileNotFoundError(f"image listed in {path} was not found: {line}")
+                    raise FileNotFoundError(
+                        f"image listed in {path} was not found: {line}"
+                    )
                 images.append(found)
         elif path.is_file() and path.suffix.lower() in IMAGE_SUFFIXES:
             images.append(path)
         else:
-            raise FileNotFoundError(f"split path does not exist or is unsupported: {path}")
+            raise FileNotFoundError(
+                f"split path does not exist or is unsupported: {path}"
+            )
     return sorted({p.resolve() for p in images})
 
 
 def label_path(image: Path) -> Path:
     for parent in image.parents:
         if parent.name == "images":
-            return parent.parent / "labels" / image.relative_to(parent).with_suffix(".txt")
+            return (
+                parent.parent / "labels" / image.relative_to(parent).with_suffix(".txt")
+            )
     return image.with_suffix(".txt")
 
 
@@ -75,17 +87,27 @@ def read_yolo_labels(path: Path, width: int, height: int) -> list[dict[str, Any]
     for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         values = line.split()
         if len(values) < 5:
-            raise ValueError(f"malformed YOLO label {path}:{line_no}: expected class cx cy w h")
+            raise ValueError(
+                f"malformed YOLO label {path}:{line_no}: expected class cx cy w h"
+            )
         cls, cx, cy, bw, bh = map(float, values[:5])
-        if not all(math.isfinite(v) for v in (cls, cx, cy, bw, bh)) or bw <= 0 or bh <= 0:
+        if (
+            not all(math.isfinite(v) for v in (cls, cx, cy, bw, bh))
+            or bw <= 0
+            or bh <= 0
+        ):
             raise ValueError(f"invalid YOLO box {path}:{line_no}")
-        labels.append({
-            "class_id": int(cls),
-            "box": [
-                (cx - bw / 2) * width, (cy - bh / 2) * height,
-                (cx + bw / 2) * width, (cy + bh / 2) * height,
-            ],
-        })
+        labels.append(
+            {
+                "class_id": int(cls),
+                "box": [
+                    (cx - bw / 2) * width,
+                    (cy - bh / 2) * height,
+                    (cx + bw / 2) * width,
+                    (cy + bh / 2) * height,
+                ],
+            }
+        )
     return labels
 
 

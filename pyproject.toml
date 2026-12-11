@@ -3,7 +3,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "qad-alchemy"
+name = "qadalchemy"
 version = "0.1.0"
 description = "Ultralytics training, ModelOpt INT8 quantization and distillation, and ONNX export"
 readme = "README.md"
@@ -22,12 +22,21 @@ dependencies = [
 ]
 
 [project.scripts]
-qad-train = "qad_alchemy.cli.train:main"
-qad-finetune = "qad_alchemy.cli.qad:main"
-qad-export = "qad_alchemy.cli.export:main"
+qad-train = "qadalchemy.cli.train:main"
+qad-finetune = "qadalchemy.cli.qad:main"
+qad-export = "qadalchemy.cli.export:main"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 88
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "auto"
 
 [tool.setuptools.packages.find]
-include = ["qad_alchemy", "qad_alchemy.*"]
+include = ["qadalchemy", "qadalchemy.*"]
 namespaces = true
 
 [[tool.uv.index]]

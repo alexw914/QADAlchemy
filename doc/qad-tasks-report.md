@@ -1,6 +1,6 @@
 # 多任务 FP32 / INT8 QAD 量化蒸馏测试报告
 
-本报告记录 `QADAlchemy`（`qad-alchemy`）在 **5 类视觉任务（`detect`、`classify`、`obb`、`segment`、`pose`）** 上的 FP32 基线、ModelOpt INT8 全网量化蒸馏（`--strategy full`）结果，以及针对掉点/分布波动场景的消融优化实验。策略原理与超参说明见 [qad-strategy.md](qad-strategy.md)。
+本报告记录 `QADAlchemy`（`qadalchemy`）在 **5 类视觉任务（`detect`、`classify`、`obb`、`segment`、`pose`）** 上的 FP32 基线、ModelOpt INT8 全网量化蒸馏（`--strategy full`）结果，以及针对掉点/分布波动场景的消融优化实验。策略原理与超参说明见 [qad-strategy.md](qad-strategy.md)。
 
 ---
 

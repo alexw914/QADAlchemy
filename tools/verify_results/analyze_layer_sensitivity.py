@@ -17,6 +17,7 @@ Example:
     --num-samples 8 \\
     --max-tensors 96
 """
+
 from __future__ import annotations
 
 import argparse
@@ -36,6 +37,7 @@ ROOT = HERE.parents[1]
 
 # ── helpers ──────────────────────────────────────────────────────────────
 
+
 def _load_image(path: Path, target_h: int, target_w: int) -> np.ndarray:
     """Letterbox resize to target_h×target_w, RGB, NCHW, /255, fill=114."""
     img = cv2.imread(str(path))
@@ -50,7 +52,7 @@ def _load_image(path: Path, target_h: int, target_w: int) -> np.ndarray:
     canvas = np.full((target_h, target_w, 3), 114 / 255.0, dtype=np.float32)
     off_y = (target_h - img.shape[0]) // 2
     off_x = (target_w - img.shape[1]) // 2
-    canvas[off_y:off_y + img.shape[0], off_x:off_x + img.shape[1]] = img
+    canvas[off_y : off_y + img.shape[0], off_x : off_x + img.shape[1]] = img
     return np.transpose(canvas, (2, 0, 1))[np.newaxis, ...]  # NCHW
 
 
@@ -77,7 +79,9 @@ def _relative_rmse(fp: np.ndarray, q: np.ndarray) -> float:
     denom = np.sqrt(np.mean(fp.astype(np.float64) ** 2))
     if denom == 0:
         return 0.0
-    return float(np.sqrt(np.mean((fp.astype(np.float64) - q.astype(np.float64)) ** 2)) / denom)
+    return float(
+        np.sqrt(np.mean((fp.astype(np.float64) - q.astype(np.float64)) ** 2)) / denom
+    )
 
 
 def _cosine(fp: np.ndarray, q: np.ndarray) -> float:
@@ -95,6 +99,7 @@ def _float_rms(fp: np.ndarray) -> float:
 
 
 # ── session wrapping ─────────────────────────────────────────────────────
+
 
 def _make_session(model_path: Path) -> ort.InferenceSession:
     """Create an ORT session that exposes every node's output as a named output."""
@@ -125,12 +130,14 @@ def _make_session(model_path: Path) -> ort.InferenceSession:
 
 # ── tensor name normalization ────────────────────────────────────────────
 
+
 def _normalize_tensor_name(name: str) -> str:
     """Strip trailing _output_N or similar suffixes for matching."""
     return name
 
 
 # ── sample selection ─────────────────────────────────────────────────────
+
 
 def _select_samples(image_paths: list[Path], num: int) -> list[Path]:
     """Select up to `num` images evenly spread across the list."""
@@ -141,6 +148,7 @@ def _select_samples(image_paths: list[Path], num: int) -> list[Path]:
 
 
 # ── main analysis ────────────────────────────────────────────────────────
+
 
 def analyze(
     fp32_path: Path,
@@ -156,8 +164,7 @@ def analyze(
     # 1. Discover images
     image_exts = {".jpg", ".jpeg", ".png", ".bmp"}
     image_paths = sorted(
-        p for p in images_dir.rglob("*")
-        if p.suffix.lower() in image_exts
+        p for p in images_dir.rglob("*") if p.suffix.lower() in image_exts
     )
     if not image_paths:
         raise FileNotFoundError(f"no images found in {images_dir}")
@@ -177,8 +184,14 @@ def analyze(
     common = sorted(set(fp32_tensors) & set(qdq_tensors))
     if max_tensors and len(common) > max_tensors:
         # Prefer tensors that look like activations: Mul, Concat, Add outputs
-        priority_patterns = ["Mul_output", "Concat_output", "Add_output",
-                             "Sigmoid_output", "Softmax_output", "Split_output"]
+        priority_patterns = [
+            "Mul_output",
+            "Concat_output",
+            "Add_output",
+            "Sigmoid_output",
+            "Softmax_output",
+            "Split_output",
+        ]
         prioritized = [t for t in common if any(p in t for p in priority_patterns)]
         rest = [t for t in common if t not in prioritized]
         common = prioritized + rest
@@ -215,17 +228,23 @@ def analyze(
             if fp.shape != q.shape or fp.dtype != q.dtype:
                 continue
             sqnr_db = _sqnr(fp, q)
-            records.append({
-                "tensor": tensor_name,
-                "shape": list(fp.shape),
-                "sqnr_db": round(sqnr_db, 4) if math.isfinite(sqnr_db) else None,
-                "rmse": round(_rmse(fp, q), 6),
-                "mae": round(_mae(fp, q), 6),
-                "relative_rmse": round(_relative_rmse(fp, q), 6),
-                "cosine": round(_cosine(fp, q), 6),
-                "float_rms": round(_float_rms(fp), 6),
-            })
-        records.sort(key=lambda r: r.get("sqnr_db") if r.get("sqnr_db") is not None else float("inf"))
+            records.append(
+                {
+                    "tensor": tensor_name,
+                    "shape": list(fp.shape),
+                    "sqnr_db": round(sqnr_db, 4) if math.isfinite(sqnr_db) else None,
+                    "rmse": round(_rmse(fp, q), 6),
+                    "mae": round(_mae(fp, q), 6),
+                    "relative_rmse": round(_relative_rmse(fp, q), 6),
+                    "cosine": round(_cosine(fp, q), 6),
+                    "float_rms": round(_float_rms(fp), 6),
+                }
+            )
+        records.sort(
+            key=lambda r: (
+                r.get("sqnr_db") if r.get("sqnr_db") is not None else float("inf")
+            )
+        )
         per_sample[img_name] = records
 
     # 4. Aggregate across samples
@@ -244,12 +263,14 @@ def analyze(
             continue
         mean_sqnr = statistics.mean(sqnrs)
         min_sqnr = min(sqnrs)
-        agg_rows.append({
-            "tensor": tensor_name,
-            "samples": len(sqnrs),
-            "mean_xmodel_sqnr_db": round(mean_sqnr, 4),
-            "min_xmodel_sqnr_db": round(min_sqnr, 4),
-        })
+        agg_rows.append(
+            {
+                "tensor": tensor_name,
+                "samples": len(sqnrs),
+                "mean_xmodel_sqnr_db": round(mean_sqnr, 4),
+                "min_xmodel_sqnr_db": round(min_sqnr, 4),
+            }
+        )
     agg_rows.sort(key=lambda r: r["mean_xmodel_sqnr_db"])
 
     # 5. Additional stats: scale & saturation from QDQ model
@@ -269,17 +290,24 @@ def analyze(
     _write_csv(agg_rows, output_dir / "aggregate_layer_errors.csv")
 
     # per_sample_activation_errors.json
-    with open(output_dir / "per_sample_activation_errors.json", "w", encoding="utf-8") as f:
-        json.dump({
-            "model": fp32_path.parent.name,
-            "fp32_sha256": _sha256(fp32_path),
-            "qdq_sha256": _sha256(qdq_path),
-            "provider": "CPUExecutionProvider",
-            "ort_version": ort.__version__,
-            "matched_tensor_count": len(common),
-            "sample_count": len(selected),
-            "samples": per_sample,
-        }, f, indent=2, ensure_ascii=False)
+    with open(
+        output_dir / "per_sample_activation_errors.json", "w", encoding="utf-8"
+    ) as f:
+        json.dump(
+            {
+                "model": fp32_path.parent.name,
+                "fp32_sha256": _sha256(fp32_path),
+                "qdq_sha256": _sha256(qdq_path),
+                "provider": "CPUExecutionProvider",
+                "ort_version": ort.__version__,
+                "matched_tensor_count": len(common),
+                "sample_count": len(selected),
+                "samples": per_sample,
+            },
+            f,
+            indent=2,
+            ensure_ascii=False,
+        )
 
     # activation_range_stats.json
     top_n = min(20, len(agg_rows))
@@ -302,14 +330,25 @@ def analyze(
 
     # selected_samples.json
     with open(output_dir / "selected_samples.json", "w", encoding="utf-8") as f:
-        json.dump({
-            "selection_rule": f"evenly-spaced {len(selected)} from {len(image_paths)} images",
-            "images": [{"file": p.name, "path": str(p)} for p in selected],
-        }, f, indent=2, ensure_ascii=False)
+        json.dump(
+            {
+                "selection_rule": f"evenly-spaced {len(selected)} from {len(image_paths)} images",
+                "images": [{"file": p.name, "path": str(p)} for p in selected],
+            },
+            f,
+            indent=2,
+            ensure_ascii=False,
+        )
 
     # report.md
-    _write_report(output_dir / "report.md", fp32_path, qdq_path, agg_rows,
-                  len(selected), len(common))
+    _write_report(
+        output_dir / "report.md",
+        fp32_path,
+        qdq_path,
+        agg_rows,
+        len(selected),
+        len(common),
+    )
 
     elapsed = time.perf_counter() - started
     print(f"Done in {elapsed:.1f}s → {output_dir}")
@@ -317,22 +356,39 @@ def analyze(
 
 # ── output helpers ───────────────────────────────────────────────────────
 
+
 def _write_csv(rows: list[dict], path: Path) -> None:
     import csv
+
     if not rows:
         path.write_text("", encoding="utf-8")
         return
-    keys = ["tensor", "samples", "mean_xmodel_sqnr_db", "min_xmodel_sqnr_db",
-            "mean_local_qdq_sqnr_db", "scale", "int8_min", "int8_max",
-            "mean_saturation_pct", "max_saturation_pct"]
+    keys = [
+        "tensor",
+        "samples",
+        "mean_xmodel_sqnr_db",
+        "min_xmodel_sqnr_db",
+        "mean_local_qdq_sqnr_db",
+        "scale",
+        "int8_min",
+        "int8_max",
+        "mean_saturation_pct",
+        "max_saturation_pct",
+    ]
     with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=keys, extrasaction="ignore")
         w.writeheader()
         w.writerows(rows)
 
 
-def _write_report(path: Path, fp32_path: Path, qdq_path: Path,
-                  agg_rows: list[dict], num_samples: int, num_tensors: int) -> None:
+def _write_report(
+    path: Path,
+    fp32_path: Path,
+    qdq_path: Path,
+    agg_rows: list[dict],
+    num_samples: int,
+    num_tensors: int,
+) -> None:
     lines: list[str] = []
     lines.append(f"# {fp32_path.parent.name} 敏感层分析")
     lines.append("")
@@ -363,7 +419,9 @@ def _write_report(path: Path, fp32_path: Path, qdq_path: Path,
     lines.append("")
     lines.append("## 注意")
     lines.append("")
-    lines.append("- ORT CPU 中间张量与 TRT engine 内部激活存在数值差异（算子融合、精度不同）。")
+    lines.append(
+        "- ORT CPU 中间张量与 TRT engine 内部激活存在数值差异（算子融合、精度不同）。"
+    )
     lines.append("- 本结果定位的是敏感区域，不是因果证明。")
     lines.append("- 要确认根因，需要对热点层做逐层消融后重建 TRT engine 复测。")
     lines.append("")
@@ -372,6 +430,7 @@ def _write_report(path: Path, fp32_path: Path, qdq_path: Path,
 
 def _sha256(path: Path) -> str:
     import hashlib
+
     h = hashlib.sha256()
     with open(path, "rb") as f:
         for chunk in iter(lambda: f.read(65536), b""):
@@ -381,23 +440,34 @@ def _sha256(path: Path) -> str:
 
 # ── CLI ──────────────────────────────────────────────────────────────────
 
+
 def main() -> None:
     ap = argparse.ArgumentParser(
         description="Compare FP32 vs QDQ ONNX intermediate activations.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    ap.add_argument("--fp32", required=True, type=Path,
-                    help="Path to FP32 ONNX model.")
-    ap.add_argument("--qdq", required=True, type=Path,
-                    help="Path to QDQ (quantized) ONNX model.")
-    ap.add_argument("--images", required=True, type=Path,
-                    help="Directory of calibration/test images.")
-    ap.add_argument("--output", required=True, type=Path,
-                    help="Output directory for reports.")
-    ap.add_argument("--num-samples", type=int, default=8,
-                    help="Max images to analyse (default: 8).")
-    ap.add_argument("--max-tensors", type=int, default=96,
-                    help="Max intermediate tensors to compare (default: 96).")
+    ap.add_argument("--fp32", required=True, type=Path, help="Path to FP32 ONNX model.")
+    ap.add_argument(
+        "--qdq", required=True, type=Path, help="Path to QDQ (quantized) ONNX model."
+    )
+    ap.add_argument(
+        "--images",
+        required=True,
+        type=Path,
+        help="Directory of calibration/test images.",
+    )
+    ap.add_argument(
+        "--output", required=True, type=Path, help="Output directory for reports."
+    )
+    ap.add_argument(
+        "--num-samples", type=int, default=8, help="Max images to analyse (default: 8)."
+    )
+    ap.add_argument(
+        "--max-tensors",
+        type=int,
+        default=96,
+        help="Max intermediate tensors to compare (default: 96).",
+    )
     args = ap.parse_args()
 
     for p in [args.fp32, args.qdq, args.images]:

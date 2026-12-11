@@ -2,7 +2,7 @@
 
 ## 1. 导出 FP32 与 INT8 QDQ ONNX
 
-使用包 CLI（`python3 -m qad_alchemy.cli.export` / `qad-export`）或示例入口 [examples/export.py](../../../../examples/export.py) 导出静态 `normal` 形式 ONNX（已解码、无 NMS，与 HybridRT `General*` 后处理匹配）：
+使用包 CLI（`python3 -m qadalchemy.cli.export` / `qad-export`）或示例入口 [examples/export.py](../../../../examples/export.py) 导出静态 `normal` 形式 ONNX（已解码、无 NMS，与 HybridRT `General*` 后处理匹配）：
 
 ```bash
 # FP32 baseline

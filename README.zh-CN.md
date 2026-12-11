@@ -2,7 +2,7 @@
 
 [English](README.md) | 简体中文
 
-`QADAlchemy`（包名 `qad-alchemy`，导入名 `qad_alchemy`）是基于 Ultralytics 与 NVIDIA ModelOpt 的视觉模型训练、Quantization-Aware Distillation（量化感知蒸馏，QAD）与 ONNX 导出工具集，面向 TensorRT 部署。它将 FP32 训练、QAD 蒸馏微调、QDQ ONNX 导出以及精度/分布验证组织在统一工作流下。
+`QADAlchemy`（`qadalchemy`）是基于 Ultralytics 与 NVIDIA ModelOpt 的视觉模型训练、Quantization-Aware Distillation（量化感知蒸馏，QAD）与 ONNX 导出工具集，面向 TensorRT 部署。它将 FP32 训练、QAD 蒸馏微调、QDQ ONNX 导出以及精度/分布验证组织在统一工作流下。
 
 ## 支持任务与格式
 
@@ -18,11 +18,13 @@
 
 ## 安装与运行
 
-环境要求：Python 3.12，按 [requirements.txt](requirements.txt) 安装依赖：
+使用 Python 3.12。[requirements.txt](requirements.txt) 为 Linux 验证环境锁定 CUDA 12.8 wheel。
 
 ```bash
 pip install -e .
 ```
+
+如果已安装旧发行包，请先卸载再重新安装。Python 导入和 `python -m` 调用改用 `qadalchemy`。已安装的命令仍为 `qad-train`、`qad-finetune` 和 `qad-export`。
 
 典型使用流程（通过安装后的 CLI 命令或 `examples/` 示例脚本调用）：
 
@@ -47,13 +49,21 @@ python3 -m unittest discover -s tests -v
 python3 tests/smoke_qad.py --device cpu --work-dir /tmp/qad-smoke
 ```
 
+## Python 格式化
+
+在仓库根目录运行 Ruff。`pyproject.toml` 中的格式规则使用 88 字符行宽、双引号、空格缩进，并自动检测换行符。CI 通过 `format --check` 校验格式。
+
+```bash
+uvx ruff@0.15.0 format qadalchemy examples tools tests
+```
+
 ## 模块与目录
 
 | 组件 / 目录 | 用途 |
 | --- | --- |
-| `qad_alchemy/` | 核心包（`import qad_alchemy`）：`qad_alchemy/cli/`（CLI 入口）、`qad_alchemy/qad/`（任务、对齐、Trainer）、`qad_alchemy/export/`（导出与检查）、`qad_alchemy/utils/`（checkpoint、配置与通用工具） |
+| `qadalchemy/` | 核心包（`import qadalchemy`）：`qadalchemy/cli/`（CLI 入口）、`qadalchemy/qad/`（任务、对齐、Trainer）、`qadalchemy/export/`（导出与检查）、`qadalchemy/utils/`（checkpoint、配置与通用工具） |
 | `examples/` | 示例脚本（`train.py`、`qad.py`、`export.py`），演示按包调用方式 |
-| `qad-train` / `qad-finetune` / `qad-export` | 安装包后提供的命令行入口（对应 `qad_alchemy.cli.{train,qad,export}:main`） |
+| `qad-train` / `qad-finetune` / `qad-export` | 安装包后提供的命令行入口（对应 `qadalchemy.cli.{train,qad,export}:main`） |
 | `config/models/` | 五类任务的模型结构 YAML 配置 |
 | `tools/dataset_analysis/` | 数据集分析、子集抽样与标注可视化脚本 |
 | `tools/hrt/` | TensorRT 验证配置模板、生成脚本与执行流水线 |

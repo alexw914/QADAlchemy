@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Compare classification HRT results against labels and an optional reference."""
+
 from __future__ import annotations
 
 import argparse
@@ -49,7 +50,9 @@ def compare_prediction_runs(
         ref = max(ref_rows, key=lambda row: float(row.get("score", 0.0)))
         compared += 1
         matches += int(str(pred.get("class_id")) == str(ref.get("class_id")))
-        score_errors.append(abs(float(pred.get("score", 0.0)) - float(ref.get("score", 0.0))))
+        score_errors.append(
+            abs(float(pred.get("score", 0.0)) - float(ref.get("score", 0.0)))
+        )
     return {
         "images_compared": compared,
         "top1_class_agreement": matches / compared if compared else None,
@@ -63,7 +66,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--prediction", type=Path, required=True)
     parser.add_argument("--ground-truth", type=Path, default=None)
-    parser.add_argument("--reference", type=Path, help="Optional FP32 result for INT8 agreement")
+    parser.add_argument(
+        "--reference", type=Path, help="Optional FP32 result for INT8 agreement"
+    )
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.ground_truth is None and args.reference is None:
@@ -83,16 +88,26 @@ def main() -> None:
         report["reference"] = str(args.reference)
         if labels is not None:
             report["reference_metrics"] = compare_classification(reference, labels)
-        report["prediction_run_agreement"] = compare_prediction_runs(predictions, reference)
+        report["prediction_run_agreement"] = compare_prediction_runs(
+            predictions, reference
+        )
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps({
-        "task": report["task"],
-        "num_images": report["num_images"],
-        "accuracy": report.get("metrics", {}).get("accuracy"),
-        "reference_agreement": report.get("prediction_run_agreement"),
-        "output": str(args.output),
-    }, ensure_ascii=False, indent=2))
+    args.output.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    print(
+        json.dumps(
+            {
+                "task": report["task"],
+                "num_images": report["num_images"],
+                "accuracy": report.get("metrics", {}).get("accuracy"),
+                "reference_agreement": report.get("prediction_run_agreement"),
+                "output": str(args.output),
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
 
 
 if __name__ == "__main__":

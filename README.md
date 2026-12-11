@@ -2,7 +2,7 @@
 
 English | [简体中文](README.zh-CN.md)
 
-`QADAlchemy` (`qad-alchemy`) is a training, Quantization-Aware Distillation (QAD), and ONNX export toolkit built on Ultralytics and NVIDIA ModelOpt for TensorRT deployment. It unifies FP32 training, QAD fine-tuning, QDQ ONNX export, and validation/analysis tools in one workflow.
+`QADAlchemy` (`qadalchemy`) is a training, Quantization-Aware Distillation (QAD), and ONNX export toolkit built on Ultralytics and NVIDIA ModelOpt for TensorRT deployment. It unifies FP32 training, QAD fine-tuning, QDQ ONNX export, and validation/analysis tools in one workflow.
 
 ## Supported Tasks and Formats
 
@@ -18,11 +18,13 @@ Strategy details and 5-task benchmark results are available in [qad-strategy.md]
 
 ## Install and Run
 
-Requirements: Python 3.12 (see [requirements.txt](requirements.txt)).
+Use Python 3.12. The [requirements.txt](requirements.txt) file pins CUDA 12.8 wheels for the Linux validation environment.
 
 ```bash
 pip install -e .
 ```
+
+If you have an older installation, uninstall the previous distribution before reinstalling. Update Python imports and `python -m` invocations to use `qadalchemy`. The `qad-train`, `qad-finetune`, and `qad-export` command names stay the same.
 
 Typical workflow (via installed CLI entrypoints or `examples/` scripts):
 
@@ -47,13 +49,21 @@ python3 -m unittest discover -s tests -v
 python3 tests/smoke_qad.py --device cpu --work-dir /tmp/qad-smoke
 ```
 
+## Python Formatting
+
+Run Ruff from the repository root. The formatter settings in `pyproject.toml` specify an 88-character line width, double quotes, spaces for indentation, and automatic line-ending detection. CI verifies formatting with `format --check`.
+
+```bash
+uvx ruff@0.15.0 format qadalchemy examples tools tests
+```
+
 ## Modules and Tools
 
 | Component / Path | Purpose |
 | --- | --- |
-| `qad_alchemy/` | Core package (`import qad_alchemy`): `qad_alchemy/cli/` (CLI entrypoints), `qad_alchemy/qad/` (tasks, alignment, trainers), `qad_alchemy/export/` (ONNX export & checks), `qad_alchemy/utils/` (checkpoints, config & helpers) |
+| `qadalchemy/` | Core package (`import qadalchemy`): `qadalchemy/cli/` (CLI entrypoints), `qadalchemy/qad/` (tasks, alignment, trainers), `qadalchemy/export/` (ONNX export & checks), `qadalchemy/utils/` (checkpoints, config & helpers) |
 | `examples/` | Runnable example scripts (`train.py`, `qad.py`, `export.py`) demonstrating package usage |
-| `qad-train` / `qad-finetune` / `qad-export` | Console scripts installed by `pip install .` (mapping to `qad_alchemy.cli.{train,qad,export}:main`) |
+| `qad-train` / `qad-finetune` / `qad-export` | Console scripts installed by `pip install .` (mapping to `qadalchemy.cli.{train,qad,export}:main`) |
 | `config/models/` | Model architecture YAML configs across all five tasks |
 | `tools/dataset_analysis/` | Dataset statistics, subset selection, and label visualization |
 | `tools/hrt/` | TensorRT engine validation config template, generator, and runner |

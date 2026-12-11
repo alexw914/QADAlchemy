@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Compare HRT oriented-box predictions with angle-aware rotated IoU metrics."""
+
 from __future__ import annotations
 
 import argparse
@@ -16,7 +17,9 @@ def load_images(path: Path) -> dict[str, dict[str, Any]]:
     return {entry["file"]: entry for entry in value["images"]}
 
 
-def _rect(box: dict[str, Any]) -> tuple[tuple[float, float], tuple[float, float], float]:
+def _rect(
+    box: dict[str, Any],
+) -> tuple[tuple[float, float], tuple[float, float], float]:
     """HRT stores the rotated rectangle's top-left, size, and angle."""
     x, y = float(box["x"]), float(box["y"])
     width, height = float(box["width"]), float(box["height"])
@@ -28,7 +31,9 @@ def rotated_iou(left: dict[str, Any], right: dict[str, Any]) -> float:
         return 0.0
     if float(right["width"]) <= 0 or float(right["height"]) <= 0:
         return 0.0
-    intersection_type, points = cv2.rotatedRectangleIntersection(_rect(left), _rect(right))
+    intersection_type, points = cv2.rotatedRectangleIntersection(
+        _rect(left), _rect(right)
+    )
     if points is None or intersection_type == cv2.INTERSECT_NONE:
         intersection = 0.0
     elif intersection_type == cv2.INTERSECT_FULL:
@@ -47,7 +52,11 @@ def rotated_iou(left: dict[str, Any], right: dict[str, Any]) -> float:
 def _classes(predictions: dict[str, dict], labels: dict[str, dict]) -> list[int]:
     return sorted(
         {int(box["class_id"]) for image in labels.values() for box in image["results"]}
-        | {int(box["class_id"]) for image in predictions.values() for box in image["results"]}
+        | {
+            int(box["class_id"])
+            for image in predictions.values()
+            for box in image["results"]
+        }
     )
 
 
@@ -64,10 +73,14 @@ def _ap101(tp: list[int], fp: list[int], total_gt: int) -> float | None:
     precision = np.concatenate(([0.0], precision, [0.0]))
     for index in range(len(precision) - 2, -1, -1):
         precision[index] = max(precision[index], precision[index + 1])
-    return float(np.mean([
-        np.max(precision[recall >= target], initial=0.0)
-        for target in np.linspace(0.0, 1.0, 101)
-    ]))
+    return float(
+        np.mean(
+            [
+                np.max(precision[recall >= target], initial=0.0)
+                for target in np.linspace(0.0, 1.0, 101)
+            ]
+        )
+    )
 
 
 def _match_class(
@@ -152,7 +165,9 @@ def rotated_detection_metrics(
         for threshold in map_thresholds:
             tp, fp = _match_class(candidates, gt_by_image, threshold)
             ap_by_iou[f"{threshold:.2f}"] = _ap101(tp, fp, total_gt)
-        point = _operating_point(candidates, gt_by_image, score_threshold, iou_threshold)
+        point = _operating_point(
+            candidates, gt_by_image, score_threshold, iou_threshold
+        )
         precision = point["tp"] / point["predictions"] if point["predictions"] else 0.0
         recall = point["tp"] / total_gt if total_gt else 0.0
         class_metrics[str(class_id)] = {
@@ -160,11 +175,18 @@ def rotated_detection_metrics(
             **point,
             "precision": precision,
             "recall": recall,
-            "f1": 2 * precision * recall / (precision + recall) if precision + recall else 0.0,
+            "f1": 2 * precision * recall / (precision + recall)
+            if precision + recall
+            else 0.0,
             "map50": ap_by_iou["0.50"],
             "map50_95": (
-                float(np.mean([value for value in ap_by_iou.values() if value is not None]))
-                if total_gt else None
+                float(
+                    np.mean(
+                        [value for value in ap_by_iou.values() if value is not None]
+                    )
+                )
+                if total_gt
+                else None
             ),
             "ap_by_iou_threshold": ap_by_iou,
         }
@@ -173,14 +195,18 @@ def rotated_detection_metrics(
         sum_gt += total_gt
     precision = sum_tp / (sum_tp + sum_fp) if sum_tp + sum_fp else 0.0
     recall = sum_tp / sum_gt if sum_gt else 0.0
-    classes_with_gt = [value for value in class_metrics.values() if value["ground_truth"]]
+    classes_with_gt = [
+        value for value in class_metrics.values() if value["ground_truth"]
+    ]
     return {
         "score_threshold": score_threshold,
         "iou_threshold": iou_threshold,
         "iou_type": "rotated_cv2_rectangle_intersection",
         "precision": precision,
         "recall": recall,
-        "f1": 2 * precision * recall / (precision + recall) if precision + recall else 0.0,
+        "f1": 2 * precision * recall / (precision + recall)
+        if precision + recall
+        else 0.0,
         "map50": float(np.mean([row["map50"] for row in classes_with_gt])),
         "map50_95": float(np.mean([row["map50_95"] for row in classes_with_gt])),
         "ground_truth": sum_gt,
@@ -201,15 +227,27 @@ def rotated_reference_agreement(
     matched_ious, angle_diffs, score_diffs = [], [], []
     ref_total = pred_total = 0
     for name, ref_img in reference.items():
-        refs = [r for r in ref_img.get("results", []) if float(r.get("score", 0.0)) >= score_threshold]
-        preds = [p for p in predictions[name].get("results", []) if float(p.get("score", 0.0)) >= score_threshold]
+        refs = [
+            r
+            for r in ref_img.get("results", [])
+            if float(r.get("score", 0.0)) >= score_threshold
+        ]
+        preds = [
+            p
+            for p in predictions[name].get("results", [])
+            if float(p.get("score", 0.0)) >= score_threshold
+        ]
         ref_total += len(refs)
         pred_total += len(preds)
         used: set[int] = set()
-        for r_item in sorted(refs, key=lambda r: float(r.get("score", 0.0)), reverse=True):
+        for r_item in sorted(
+            refs, key=lambda r: float(r.get("score", 0.0)), reverse=True
+        ):
             best_iou, best_idx = 0.0, -1
             for p_idx, p_item in enumerate(preds):
-                if p_idx in used or int(p_item.get("class_id", 0)) != int(r_item.get("class_id", 0)):
+                if p_idx in used or int(p_item.get("class_id", 0)) != int(
+                    r_item.get("class_id", 0)
+                ):
                     continue
                 iou = rotated_iou(p_item, r_item)
                 if iou >= iou_threshold and iou > best_iou:
@@ -218,9 +256,20 @@ def rotated_reference_agreement(
                 used.add(best_idx)
                 matched_ious.append(best_iou)
                 p_item = preds[best_idx]
-                da = abs(float(p_item.get("angle", 0.0)) - float(r_item.get("angle", 0.0))) % 180.0
+                da = (
+                    abs(
+                        float(p_item.get("angle", 0.0))
+                        - float(r_item.get("angle", 0.0))
+                    )
+                    % 180.0
+                )
                 angle_diffs.append(min(da, 180.0 - da))
-                score_diffs.append(abs(float(p_item.get("score", 0.0)) - float(r_item.get("score", 0.0))))
+                score_diffs.append(
+                    abs(
+                        float(p_item.get("score", 0.0))
+                        - float(r_item.get("score", 0.0))
+                    )
+                )
     return {
         "images": len(reference),
         "reference_boxes": ref_total,
@@ -234,9 +283,17 @@ def rotated_reference_agreement(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--prediction", "--qdq", dest="prediction", type=Path, required=True)
-    parser.add_argument("--reference", "--fp32", dest="reference", type=Path, default=None,
-                        help="Optional FP32 result for INT8 rotated-box agreement")
+    parser.add_argument(
+        "--prediction", "--qdq", dest="prediction", type=Path, required=True
+    )
+    parser.add_argument(
+        "--reference",
+        "--fp32",
+        dest="reference",
+        type=Path,
+        default=None,
+        help="Optional FP32 result for INT8 rotated-box agreement",
+    )
     parser.add_argument("--ground-truth", type=Path, default=None)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--score-threshold", type=float, default=0.01)
@@ -260,12 +317,16 @@ def main() -> None:
             raise ValueError("prediction and ground-truth image names differ")
         result["ground_truth"] = str(args.ground_truth)
         gt_metrics: dict[str, Any] = {
-            "qdq": rotated_detection_metrics(prediction, labels, args.score_threshold, args.iou_threshold),
+            "qdq": rotated_detection_metrics(
+                prediction, labels, args.score_threshold, args.iou_threshold
+            ),
         }
         if reference is not None:
             if reference.keys() != labels.keys():
                 raise ValueError("reference and ground-truth image names differ")
-            gt_metrics["fp32"] = rotated_detection_metrics(reference, labels, args.score_threshold, args.iou_threshold)
+            gt_metrics["fp32"] = rotated_detection_metrics(
+                reference, labels, args.score_threshold, args.iou_threshold
+            )
         result["ground_truth_metrics"] = gt_metrics
     if reference is not None:
         result["reference"] = str(args.reference)
@@ -273,9 +334,20 @@ def main() -> None:
             prediction, reference, args.score_threshold, args.iou_threshold
         )
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps({key: value for key, value in result.items() if key != "ground_truth_metrics"},
-                     ensure_ascii=False, indent=2))
+    args.output.write_text(
+        json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    print(
+        json.dumps(
+            {
+                key: value
+                for key, value in result.items()
+                if key != "ground_truth_metrics"
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
 
 
 if __name__ == "__main__":
